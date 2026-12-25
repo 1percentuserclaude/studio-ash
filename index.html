@@ -8,7 +8,7 @@
 <meta name="claude:search" content="Page de réservation d'un studio de musique : on choisit une prestation avec son prix, un jour dans le calendrier, une heure de début sur une onde sonore, puis on envoie sa demande. L'ouverture est un voyage 3D au défilement : on part de l'espace, on traverse les nuages, on survole Barcelone de nuit et on entre par une fenêtre dans un studio de musique. Fond sombre, bande vert turquoise, trait fin. Prise de rendez-vous, booking, agenda façon Calendly.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;700&family=Archivo:wdth,wght@125,800&family=Michroma&family=Rye&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#060d0c;--ink:#e9fff8;--soft:#9dbfb5;--line:#234a40;--volt:#007a5e;--arc:#5fe0bd}
+:root{color-scheme:dark;--bg:#040c0c;--ink:#e9fffb;--soft:#9dbfba;--line:#16443e;--volt:#007065;--arc:#36ceb9}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Albert Sans",system-ui,sans-serif;overflow-x:clip}
 h1,h2{font-family:Michroma,"Albert Sans",sans-serif;font-weight:400;line-height:1.15;margin:0;text-wrap:balance}
@@ -24,20 +24,31 @@ button{cursor:pointer}
 </head>
 <body>
 <canvas id="monde" aria-hidden="true"></canvas>
+<button id="cta3d" hidden></button><a id="dir3d" hidden href="https://www.instagram.com/mizayy_/" target="_blank" rel="noopener" aria-label="Instagram @mizayy_"></a><button id="disque3d" hidden data-ta="disque"></button>
 
+<div id="barre" inert><button id="barre-b" data-vers="reserver"></button></div>
+<button id="passer" data-vers="reserver"><span data-t="passer">Skip the intro</span><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4"/></svg></button>
 <nav class="nav" id="nav"><div class="barre">
   <button class="logo" data-vers="haut" aria-label="Studio ASH, Mizay"><span id="nav-nom"></span><em>Mizay</em></button>
   <ul class="rubriques" id="rubriques"><li class=v3><button data-vers="ville" data-t="ville">Barcelona</button></li><li class=v3><button data-vers="studio" data-t="studio">Studio</button></li><li><button data-vers="voix" data-t="voix">Recording</button></li><li><button data-vers="mix" data-t="mix">Mixing</button></li><li><button data-vers="reserver" data-t="prix">Prices</button></li><li><button data-vers="dispos" data-t="dispos">Availability</button></li><li><button data-vers="contact" data-t="contactNav">Contact</button></li></ul>
   <button class="reserve" data-vers="reserver" data-t="reserver">Book</button>
   <div class="langue" id="langue"><button id="langue-b" aria-expanded="false" aria-controls="langue-l"><span></span><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4"/></svg></button>
 <ul id="langue-l" hidden><li><button lang="en" data-l="en">English</button></li><li><button lang="fr" data-l="fr">Français</button></li><li><button lang="es" data-l="es">Español</button></li></ul></div>
-  <button class="croix" id="croix" aria-label="Drop a bomb on the city"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2 2 14"/></svg></button>
   <button class="burger" id="burger" aria-expanded="false" aria-controls="rubriques" data-ta="menu" aria-label="Menu"><i></i><i></i></button>
 </div></nav>
+<script>
+// sur téléphone, la hauteur de référence reste fixe tant que la largeur ne change pas : les barres du navigateur peuvent bouger sans faire sauter la page
+var ecran;{let l=0,h=0,m=0,parti=false;addEventListener("scroll",()=>{if(scrollY>40)parti=true},{passive:true});      // tant qu'on n'a pas défilé, l'appli peut encore être en train d'ouvrir la page
+  const R=document.documentElement,doigt=matchMedia("(pointer:coarse)"),
+  mesurer=()=>{const w=innerWidth,y=innerHeight;if(!doigt.matches||w!==l||!parti){l=w;h=y;m=0;R.style.setProperty("--vh",h/100+"px")}
+    if(doigt.matches&&y>m){m=y;R.style.setProperty("--plein",m+"px")}else if(!doigt.matches)R.style.removeProperty("--plein")};
+  ecran=()=>h;mesurer();addEventListener("resize",mesurer)}
+</script>
 <header class="film" id="histoire"><div class="scene">
   <canvas id="film" aria-hidden="true"></canvas>
-  <div class="acte a0"><h1 id="nom"></h1><div><p id="prochain"></p><span class="duo"><button class="btn" id="entrer" data-t="entrer">Step into the studio</button><button class="btn s" data-vers="reserver" data-t="reserverSession">Book a session</button></span></div></div>
+  <div class="acte a0"><h1 id="nom"></h1><div><button class="creneau" id="prochain" hidden><span data-t="proch">Next available slot</span> <b id="proch-q"></b></button><span class="duo"><button class="btn cta appel" data-vers="reserver" data-t="resa">Book now</button><button class="btn s" id="entrer" data-t="entrer">Step into the studio</button></span></div></div>
   <div class="acte a1"><figure><blockquote id="citation" lang="en"></blockquote><p id="traduction" lang="es"></p><figcaption id="source"></figcaption></figure></div>
+  <div id="formules" role="group" data-ta="formules" aria-label="Prices"></div>
   <div id="pas"></div>
 </div></header>
 
@@ -61,7 +72,7 @@ legend{padding:0;font:400 18px/1.15 Michroma,sans-serif;margin-bottom:10px}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center}
 .cal span{font-size:14px;color:var(--soft);padding-bottom:6px}
 .cal button{height:50px;border:0;background:none;padding:0;display:grid;place-content:center;justify-items:center;gap:5px;font-weight:700;font-variant-numeric:tabular-nums}
-.cal button:disabled{color:#6b8a81;font-weight:400;cursor:default}
+.cal button:disabled{color:#6b8a85;font-weight:400;cursor:default}
 .cal u{display:block;height:2px;background:var(--arc)}
 .cal button:not(:disabled):hover{box-shadow:inset 0 0 0 1px var(--arc)}
 .cal button[aria-pressed=true]{background:#fff;color:var(--volt)}
@@ -74,13 +85,14 @@ legend{padding:0;font:400 18px/1.15 Michroma,sans-serif;margin-bottom:10px}
 <div class="w choix">
   <fieldset><legend class="r" data-t="prestations">Services and prices</legend><div id="prestas"></div></fieldset>
   <section id="dispos" data-ta="calendrier" aria-label="Calendar" class="r" style="--i:2">
+    <div id="rapides" hidden><h3 data-t="auPlusTot">Soonest</h3><div id="rapides-l"></div></div>
     <div class="mois">
       <button id="prec" data-ta="moisPrec" aria-label="Previous month"><svg viewBox="0 0 20 20"><path d="M13 3 6 10l7 7"/></svg></button>
       <h2 id="mois" aria-live="polite"></h2>
       <button id="suiv" data-ta="moisSuiv" aria-label="Next month"><svg viewBox="0 0 20 20"><path d="m7 3 7 7-7 7"/></svg></button>
     </div>
     <div class="cal" id="cal"></div>
-    <p class="aide" data-t="quandOuvert">Sessions: Sunday to Thursday, 1 pm to 4 am. Mixing: weekends.</p>
+    <p class="aide" data-t="quandOuvert">Tue 3 pm to midnight. Wed and Fri 6 pm to 2 am. Sat 6 pm to 6 am. Sun 2 pm to midnight. Mixing: weekends only.</p>
     <p class="aide" data-t="aide">The longer the line under a date, the more time is left.</p>
   </section>
 </div>
@@ -94,7 +106,7 @@ legend{padding:0;font:400 18px/1.15 Michroma,sans-serif;margin-bottom:10px}
 .tete h2{margin:0;font-size:clamp(20px,2.4vw,28px)}
 #svg{display:block;width:100%;height:170px;cursor:pointer;touch-action:manipulation}
 .h{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-.h button{min-width:76px;height:46px;border:1px solid #8fe6cc;background:none;font-weight:700;font-variant-numeric:tabular-nums}
+.h button{min-width:76px;height:46px;border:1px solid #6dd4c3;background:none;font-weight:700;font-variant-numeric:tabular-nums}
 .h button small{display:block;font-size:11px;line-height:1;font-weight:500;margin-top:-2px}
 .h button:hover{border-color:#fff;box-shadow:inset 0 0 0 1px #fff}
 .h button[aria-pressed=true]{background:#fff;color:var(--volt);border-color:#fff}
@@ -125,19 +137,19 @@ label.c{display:grid;gap:4px;font-size:15px;color:var(--soft)}
 #retour{background:none;border:0;color:var(--soft);padding:12px 0;min-height:44px;font-weight:400;text-decoration:underline;text-underline-offset:4px}
 footer{border-top:1px solid var(--line);padding-block:22px 32px;color:var(--soft);font-size:15px}
 footer .w{display:flex;flex-wrap:wrap;gap:6px 32px}
-footer a{color:var(--ink)}
+footer a{color:var(--ink)}footer #mail{margin-left:auto}              /* l’e-mail à l’opposé de l’adresse */
 @media(max-width:760px){.fin{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:460px){form{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="w fin" id="contact">
-  <div class="r"><h2 data-t="taSession">Your session</h2><p id="recap" aria-live="polite"></p><p id="total"></p></div>
+  <div class="r"><h2 data-t="taSession">Your session</h2><p id="recap" aria-live="polite"></p><p id="total"></p><button class="lien" data-vers="reserver" data-t="changer">Change</button></div>
   <div class="r" style="--i:2">
     <form id="form">
-      <label class="c"><span data-t="prenom">First name</span><input id="f-prenom" required maxlength="60" autocomplete="given-name"></label>
+      <label class="c"><span data-t="prenom">Artist name</span><input id="f-prenom" required maxlength="60" autocomplete="nickname"></label>
       <label class="c"><span>Instagram</span><input id="f-insta" required maxlength="80" placeholder="@" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
       <label class="c"><span data-t="tel">Phone number</span><input id="f-tel" type="tel" required maxlength="25" autocomplete="tel"></label>
       <label class="c"><span data-t="courriel">Email</span><input id="f-mail" type="email" required maxlength="120" autocomplete="email"></label>
-      <label class="c l"><span data-t="projet">Your project, in a few words (optional)</span><textarea id="f-projet" maxlength="1000"></textarea></label>
+      <details class="l plus"><summary data-t="plusProjet">Tell us about your project (optional)</summary><textarea id="f-projet" data-ta="projet" aria-label="Your project" maxlength="1000"></textarea></details>
       <input id="f-site" class="piege" tabindex="-1" autocomplete="off" aria-hidden="true">
       <button class="go l" id="go">Prepare my request</button>
       <p class="l note" id="erreur" role="alert"></p>
@@ -147,6 +159,7 @@ footer a{color:var(--ink)}
       <h2 id="etitre" tabindex="-1">Your request is ready, now send it</h2>
       <p id="einfo"></p>
       <p id="msg"></p>
+      <div id="apres" hidden><div class="btns"><a class="go" id="ics" download="studio-ash.ics" data-t="cal">Add to my calendar</a><a class="s" id="gcal" target="_blank" rel="noopener" data-t="calG">Google Calendar</a></div><h3 data-t="suiteT">What happens next</h3><ol><li data-t="suite1"></li><li data-t="suite2"></li><li data-t="suite3"></li></ol></div>
       <div class="btns" id="btns"></div>
       <button id="retour">Edit my request</button>
     </div>
@@ -158,9 +171,9 @@ footer a{color:var(--ink)}
 .nav{position:fixed;inset:0 0 auto;z-index:30;padding-top:env(safe-area-inset-top);background:#0d0b11c7;-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
 .barre{display:flex;align-items:center;height:48px;max-width:1120px;margin-inline:auto;padding-inline:max(16px,2vw)}
 .nav button{border:0;background:none;padding:0;height:44px}
-.nav .logo{flex:none;display:flex;align-items:baseline;gap:6px;height:auto;min-height:44px;color:#fff;white-space:nowrap}
-.logo span{font:400 15px/44px Michroma,sans-serif}
-.logo em{font:500 9px/1 "Albert Sans",sans-serif;color:#ffffffb3}
+.nav .logo{flex:none;display:flex;align-items:baseline;gap:5px;height:auto;min-height:44px;color:#fff;white-space:nowrap}
+.logo span{font:400 11px/44px Michroma,sans-serif}
+.logo em{font:500 8px/1 "Albert Sans",sans-serif;color:#ffffffb3}
 .rubriques{flex:1;display:flex;justify-content:space-evenly;margin:0 12px 0 32px;padding:0;list-style:none}
 .rubriques button{padding:0 8px;font-size:13px;color:#ffffffcc;transition:color .25s}
 .rubriques button:hover{color:#fff}
@@ -181,22 +194,28 @@ html:not(.d3) .v3{display:none}
 .btn{border:1px solid #fff;background:#fff;color:var(--volt);font-weight:700;min-height:44px;padding:0 22px;transition:transform .25s cubic-bezier(.2,.8,.2,1),background .25s,color .25s}
 .btn:hover{background:var(--volt);color:#fff}
 .btn:active,.go:active,.h button:active{transform:scale(.95)}
-.film{height:680vh}
+.film{height:680vh;height:calc(var(--vh,1vh)*680)}
 /* scène 3D fixe derrière toute la page */
-#monde{position:fixed;inset:0;width:100%;height:100vh;height:100lvh;z-index:0;opacity:0;pointer-events:none}
+#monde{position:fixed;inset:0;width:100%;height:100vh;height:max(100lvh,var(--plein,0px));z-index:0;opacity:0;pointer-events:none}
 .film,main,footer{position:relative;z-index:1}
 .d3 #monde{opacity:1}
-.d3 .film{height:1150vh}
-.d3 .a0 p{text-shadow:0 0 14px #060d0c,0 0 4px #060d0c}
+.d3 .film{height:810vh;height:calc(var(--vh,1vh)*810)}
+.d3 .a0 p{text-shadow:0 0 14px #040c0c,0 0 4px #040c0c}
 .duo{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
-.btn.s{background:#060d0c99;color:#fff;border-color:var(--arc)}.btn.s:hover{background:var(--volt)}
+.btn.s{background:#040c0c99;color:#fff;border-color:var(--arc)}.btn.s:hover{background:var(--volt)}
 .calme #entrer{display:none}
 #film{transition:opacity .8s}.d3 #film{opacity:0}
 .d3 .a0 h1{top:calc(var(--haut,24%) - 22px);transform:translateY(-100%);font:800 clamp(24px,3.1vw,44px)/1 Archivo,"Albert Sans",sans-serif;font-stretch:125%;text-transform:uppercase;letter-spacing:.06em;text-indent:.06em}
+.d3 .a0 h1{opacity:0}              /* le mot est dessiné en cendres par monde.js ; le titre reste là pour les lecteurs d'écran */
 .d3 .a0 .m:nth-child(n+2){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.finale{height:110vh;height:110svh;display:none}.d3 .finale{display:block}
+/* le bouton invisible posé sur l'écran du haut du studio : le dessin est dans la 3D (lieu.js) */
+#cta3d{position:fixed;left:0;top:0;z-index:5;padding:0;border:0;border-radius:8px;background:none;cursor:pointer}#cta3d[hidden]{display:none}
+#cta3d:hover{box-shadow:0 0 0 2px #36ceb9,0 0 34px #009b86}#cta3d:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.aspire .scene,.aspire .nav,.aspire .taux,.aspire .son{opacity:0!important;pointer-events:none;transition:opacity .35s}
+.sorti #dispos{animation:sorti .9s cubic-bezier(.16,1,.3,1) backwards}@keyframes sorti{from{opacity:0;transform:scale(.35) rotate(-5deg);filter:blur(12px)}}
+.finale{height:110vh;height:calc(var(--vh,1svh)*110);display:none}.d3 .finale{display:block}
 .d3 .fin{padding-bottom:0}
-.d3 footer{background:linear-gradient(#060d0c00,#060d0cd9 40%);border:0}
+.d3 footer{background:linear-gradient(#040c0c00,#040c0cd9 40%);border:0}
 .scene{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
 #film{position:absolute;inset:0;width:100%;height:100%;display:block}
 .acte{position:absolute;inset:0;visibility:hidden;will-change:transform,opacity}
@@ -220,7 +239,7 @@ h1 .l{display:inline-block;animation:lettre 1.1s cubic-bezier(.16,1,.3,1) backwa
 @keyframes roule{from{transform:translateY(115%)}}
 .a1 .part .t i{transform:translateY(-115%);transition:transform .4s cubic-bezier(.6,0,.8,.3);animation:none}
 .a1 figcaption{transition:opacity .3s}.a1 .part figcaption{opacity:0}
-.d3 .pas{background:linear-gradient(#060d0c00 48%,#060d0cd9 88%)}
+.d3 .pas{background:linear-gradient(#040c0c00 48%,#040c0cd9 88%)}
 #monde,.scene,main{transition:opacity .3s}.saut #monde,.saut .scene,.saut main{opacity:0!important}
 .pas .w{position:absolute;inset:auto 0 max(9vh,36px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 40px;align-items:end}
 .pas h2{font-size:clamp(28px,4.6vw,60px);margin:0 0 14px}
@@ -230,7 +249,7 @@ h1 .l{display:inline-block;animation:lettre 1.1s cubic-bezier(.16,1,.3,1) backwa
 @media(max-width:600px){.pas .w{grid-template-columns:minmax(0,1fr)}.pas div div:last-child{display:flex;justify-content:space-between;align-items:center}}
 
 /* ---------- Apparitions au défilement ---------- */
-.titre{padding-block:clamp(72px,12vh,140px) clamp(32px,5vw,56px);scroll-margin-top:0}
+.titre{padding-block:clamp(72px,calc(var(--vh,1vh)*12),140px) clamp(32px,5vw,56px);scroll-margin-top:0}
 .titre h2{font-size:clamp(30px,5.4vw,68px);margin:0;transform-origin:left;will-change:transform}
 .js .r{opacity:0;transform:perspective(900px) translateY(70px) rotateX(-38deg);transform-origin:50% 0;transition:opacity .9s cubic-bezier(.16,1,.3,1),transform .9s cubic-bezier(.16,1,.3,1);transition-delay:calc(var(--i,0)*80ms)}
 .js .r.vu{opacity:1;transform:none}
@@ -258,7 +277,7 @@ html{scroll-padding-top:60px}
 @keyframes trait{from{transform:scaleX(0)}}
 .mois svg{transition:transform .3s}#prec:not(:disabled):hover svg{transform:translateX(-4px)}#suiv:hover svg{transform:translateX(4px)}
 .onde{clip-path:inset(calc(var(--k,0)*8%) calc(var(--k,0)*12%));transform:perspective(1100px) rotateX(calc(var(--k,0)*-42deg));transform-origin:50% 0}
-#svg{height:clamp(170px,26vh,240px)!important}
+#svg{height:clamp(170px,calc(var(--vh,1vh)*26),240px)!important}
 .h button{transition:transform .25s cubic-bezier(.2,.8,.2,1),background .25s,color .25s}
 .h.entre button{animation:monte .6s cubic-bezier(.16,1,.3,1) backwards;animation-delay:calc(var(--n)*35ms)}
 .change{animation:change .5s cubic-bezier(.16,1,.3,1)}
@@ -294,23 +313,23 @@ const STUDIO={
   adresse:"Sants, Barcelona",
   telephone:"",           // vide : aucun numéro affiché, et pas d'envoi par SMS
   email:"ashstudiobcn@gmail.com",
-  envoi:"",               // adresse du script Google, voir google/INSTALLATION.md. Vide : le client envoie sa demande par e-mail
+  envoi:"https://script.google.com/macros/s/AKfycbzUgvAT8T9_gChzlRE39VdxLrgR_Za0tH2RwxYJO7KdsDST_GWBVL7-o9XyeNcpSqN0/exec",               // adresse du script Google, voir google/INSTALLATION.md. Vide : le client envoie sa demande par e-mail
   calendly:"",            // lien Calendly facultatif : la dernière étape y renvoie, au bon jour
   exemple:false,          // false : retire la mention « exemple » en bas de page
-  delaiHeures:12,         // délai minimum avant une session
-  tauxHoraire:50          // €/h, ingé son compris, affiché en permanence (0 : masqué).
+  delaiHeures:6,          // délai minimum avant une session
+  tauxHoraire:40          // €/h, ingé son compris, affiché en permanence (0 : masqué).
 };
 const PRESTATIONS=[       // duree en heures, prix en euros ; sansHeure : la durée bloque l'agenda mais n'est pas affichée ; dansNom : la durée est déjà dans le nom ; horaires : jours propres à cette prestation
-  {id:"voix",duree:2,dansNom:true,prix:100,
-   nom:{en:"2 hours, 1 song",fr:"2 heures, 1 son",es:"2 horas, 1 tema"},
+  {id:"voix",duree:2,dansNom:true,prix:80,
+   nom:{en:"2 hours",fr:"2 heures",es:"2 horas"},
    texte:{en:"Recording and track clean-up, files exported the same day.",fr:"Enregistrement et nettoyage des pistes, export le jour même.",es:"Grabación y limpieza de pistas, con los archivos listos el mismo día."}},
-  {id:"demi",duree:5,dansNom:true,prix:200,
+  {id:"demi",duree:5,dansNom:true,prix:170,
    nom:{en:"5-hour combo",fr:"Combo 5 heures",es:"Combo 5 horas"},
    texte:{en:"Time to lay down two or three tracks without watching the clock.",fr:"Pour poser deux ou trois titres sans regarder l’heure.",es:"Para grabar dos o tres temas sin mirar el reloj."}},
-  {id:"jour",duree:10,dansNom:true,prix:350,
+  {id:"jour",duree:10,dansNom:true,prix:300,
    nom:{en:"10-hour combo",fr:"Combo 10 heures",es:"Combo 10 horas"},
    texte:{en:"Bands, EPs or big sessions, setup included.",fr:"Groupe, EP ou grosse session, installation comprise.",es:"Grupos, EP o sesiones largas, montaje incluido."}},
-  {id:"mix",duree:3,sansHeure:true,horaires:[[13,28],null,null,null,null,null,[13,28]],prix:200,
+  {id:"mix",duree:3,sansHeure:true,horaires:[[14,24],null,null,null,null,null,[18,30]],prix:130,
    nom:{en:"Mixing, one track",fr:"Mixage d’un titre",es:"Mezcla de un tema"},
    texte:{en:"We mix together and you approve every step by ear.",fr:"On mixe ensemble, tu valides chaque étape à l’écoute.",es:"Mezclamos juntos y tú apruebas cada paso de oído."}},
   {id:"master",duree:1,prix:50,
@@ -318,12 +337,37 @@ const PRESTATIONS=[       // duree en heures, prix en euros ; sansHeure : la dur
    texte:{en:"Files ready for streaming platforms.",fr:"Fichiers prêts pour les plateformes de streaming.",es:"Archivos listos para las plataformas de streaming."}}
 ];
 // Les trois prestations mises en scène dans l’ouverture
-// Phrases du studio qui défilent pendant l'ouverture : [anglais, espagnol, source, français]
-const CITATIONS=[["Bring the voice. We bring the room.", "Trae la voz. Nosotros ponemos la sala.", "", "Viens avec ta voix. On s’occupe du reste."], ["Two hours, one song, zero excuses.", "Dos horas, una canción, cero excusas.", "", "Deux heures, un son, zéro excuse."], ["We close at 4 am. Good ideas show up at 3.", "Cerramos a las 4. Las buenas ideas llegan a las 3.", "", "On ferme à 4 h. Les bonnes idées arrivent à 3 h."]];
-const CITATION_DUREE=5;   // secondes par citation
-const ETAPES=["voix","mix","demi"];
+// Extraits de citations de Kanye West et de Drake qui défilent pendant l'ouverture : [anglais, espagnol, source, français, auteur (Kanye West si vide)]
+const CITATIONS=[
+  ["Oh great now I gotta be responsible for this water bottle.","Genial, ahora tengo que hacerme responsable de esta botella de agua.","Twitter, 2010","Super, maintenant je dois être responsable de cette bouteille d’eau."],
+  ["I can wear it repetitively and no one calls me out on it.","Puedo ponérmelo una y otra vez y nadie me dice nada. (Su jersey del búho)","GQ","Je peux le mettre tout le temps et personne ne me dit rien. (Son pull avec le hibou)","Drake"],
+  ["There’s like a solid eight soul-cleanses in there.","Ahí dentro hay por lo menos ocho limpiezas del alma. (Un paquete de cepillos de dientes)","Chelsea Lately, 2013","Il y a facile huit purifications de l’âme là-dedans. (Un paquet de brosses à dents)","Drake"],
+  ["What do I have to do to get a simple persian rug with cherub imagery","¿Qué tengo que hacer para conseguir una simple alfombra persa con querubines?","Twitter, 2010","Qu’est-ce que je dois faire pour avoir un simple tapis persan avec des chérubins ?"],
+  ["You got 30 minutes… to send four of them peach-llinis over to my hotel room right now.","Tenéis 30 minutos… para mandarme cuatro peach-llinis a la habitación del hotel, ahora mismo.","Instagram, 2023","Vous avez 30 minutes… pour m’envoyer quatre peach-llinis dans ma chambre d’hôtel, tout de suite.","Drake"],
+  ["I don’t have an addictive personality…but I’m hooked on it.","No tengo una personalidad adictiva… pero estoy enganchado.","Twitter, 2012","Je n’ai pas une personnalité à devenir accro… mais je suis accro.","Drake"],
+  ["Fur pillows are hard to actually sleep on","La verdad, cuesta dormir en almohadas de pelo.","Twitter, 2010","En vrai, c’est dur de dormir sur des oreillers en fourrure."],
+  ["Haaaaa my bad my app didn’t update.","Jaaaaa, culpa mía, no se me actualizó la app.","Twitter, 2014","Haaaaa, au temps pour moi, mon appli ne s’était pas mise à jour.","Drake"],
+  ["French fries are the devil","Las patatas fritas son el demonio.","Twitter, 2010","Les frites, c’est le diable."],
+  ["What am I gonna do? Say no?","¿Qué voy a hacer? ¿Decir que no?","Twitter, 2012","Je vais faire quoi ? Dire non ?","Drake"],
+  ["Wednesday is just the day before Thursday. But on Thursday…","El miércoles es solo el día antes del jueves. Pero el jueves…","Twitter, 2011","Mercredi, c’est juste la veille de jeudi. Mais jeudi…","Drake"],
+  ["You basically can say anything… as long as you put LOL","Puedes decir casi cualquier cosa… siempre que pongas LOL.","Twitter, 2010","En gros, tu peux dire n’importe quoi… tant que tu mets LOL."],
+  ["Yo…remember getting kicked off someone’s Top 8.","Ey… ¿os acordáis de cuando os echaban del Top 8 de alguien?","Twitter, 2012","Yo… vous vous rappelez, se faire virer du Top 8 de quelqu’un ?","Drake"],
+  ["Good is always a good thing.","Lo bueno siempre es algo bueno.","Twitter, 2011","Le bien, c’est toujours une bonne chose.","Drake"],
+  ["Ninjas are kind of cool… I just don’t know any personally.","Los ninjas molan bastante… Pero no conozco a ninguno en persona.","Twitter","Les ninjas, c’est plutôt cool… C’est juste que je n’en connais aucun personnellement."],
+  ["I am media. Hahahaha.","Yo soy los medios. Jajajaja.","Twitter, 2013","Les médias, c’est moi. Hahahaha.","Drake"],
+  ["I just need my own elevator sometimes","A veces solo necesito un ascensor para mí.","Twitter","Parfois, j’ai juste besoin d’un ascenseur à moi."],
+  ["Accept that some days you’re the pigeon And some days you’re the statue.","Acepta que unos días eres la paloma y otros días eres la estatua.","Twitter, 2011","Accepte qu’il y a des jours où tu es le pigeon et des jours où tu es la statue.","Drake"],
+  ["Who can I trust in 2012? No one not even myself.","¿En quién puedo confiar en 2012? En nadie, ni siquiera en mí.","Twitter, 2011","À qui je peux faire confiance en 2012 ? À personne, même pas à moi.","Drake"],
+  ["I am the number one human being in music.","Soy el ser humano número uno de la música.","The Wendy Williams Show","Je suis l’être humain numéro un de la musique."],
+  ["Hopefully Missoni hollers at me and we get a sweater line popping!","¡Ojalá Missoni me llame y saquemos una línea de jerséis!","GQ","J’espère que Missoni va m’appeler et qu’on va sortir une ligne de pulls !","Drake"],
+  ["Seven days without love makes one weak.","Siete días sin amor debilitan a cualquiera.","Twitter, 2011","Sept jours sans amour, ça rend faible.","Drake"],
+  ["My greatest pain… I will never be able to see myself perform live.","Mi mayor dolor… nunca podré verme a mí mismo en directo.","VH1 Storytellers","Ma plus grande douleur… je ne pourrai jamais me voir jouer en live."],
+  ["I’ve never been reckless… I’m mischievous, but I’m calculated.","Nunca he sido imprudente… Soy travieso, pero calculador.","GQ, 2012","Je n’ai jamais été imprudent… Je suis malicieux, mais calculateur.","Drake"]
+];
+const CITATION_DUREE=8;   // secondes par citation
+const ETAPES=["voix","mix"];      // la dernière étape du voyage est le vinyle : on écoute les sons du studio
 // Horaires des sessions par jour, de dimanche à samedi. null = pas de session. Après minuit on continue de compter : 28 = 4 h du matin
-const HORAIRES=[[13,28],[13,28],[13,28],[13,28],[13,28],null,null];
+const HORAIRES=[[14,24],null,[15,24],[18,26],null,[18,26],[18,30]];
 const FERMETURES=[];      // jours fermés, par ex. ["2026-12-25","2027-01-01"]
 // Créneaux déjà pris : [début, fin], par ex. {"2027-01-05":[[16,22]],"2027-01-06":[[22,26]]}
 const RESERVES={};
@@ -331,72 +375,80 @@ const RESERVES={};
 const IMAGES={
   ronaldinhoPSG:"",         // photo de gauche dans le cadre, format portrait
   ronaldinhoBarca:"",       // photo de droite dans le cadre, format portrait
-  vinyle:"",                // pochette, format carré
-  tag:""                    // logo bombé sur la façade, PNG à fond transparent (vide : tag dessiné « PANTHA PIT »)
+  vinyle:"",                // pochette du vinyle, image carrée (vide : le logo CPdiv6 sur fond noir)
+  tag:"images/cpdiv6.png"   // logo CPdiv6, PNG à fond transparent : enseigne du toit, façade et vinyle
 };
-// La musique du vinyle : extraits officiels d'Apple Music, lus chez Apple. [titre, numéro Apple, extrait]
-const MUSIQUE={active:false,titres:[]};
+// La musique du vinyle : un medley maison, 15 s par son, dans l'ordre ci-dessous. [titre, fichier du dossier sons/, artiste si on veut l'afficher]
+const MUSIQUE={active:true,volume:.5,duree:15,base:"sons/",titres:[
+  ["Barcelona Lova","barcelona-lova.m4a","Mizay"],
+  ["HLW","hlw.m4a","1romojo"],
+  ["Zombieland","chef.m4a","Chef"],
+  ["Mouillée","mouillee.m4a","Mizay"],
+  ["Sport","sport.m4a","Milan"],
+  ["Trust Me Babe","trust-me-babe.m4a","Mizay"],
+  ["Dans la soirée","dans-la-soiree.m4a","analogpxco"]
+]};
 /* ========================================= */
 /* ============ LANGUES : tous les textes du site ============ */
 const LANGUE_DE_BASE="en";
 const TEXTES={
- en:{code:"en-GB",
+ en:{code:"en-GB",resa:"Book now",des:"from",aHeure:" at ",auPlusTot:"Soonest slots",proch:"Next available slot",passer:"Skip the intro",ecoute:"Listen to the studio",ecouteT:"Spin the record or pick a track.",prec:"Previous track",suiv:"Next track",volume:"Volume",position:"Position in the track",disque:"Record: click to play or pause, drag to scratch",lire:"Play",formules:"Prices",changer:"Change",plusProjet:"Tell us about your project (optional)",continuer:"Continue",cal:"Add to my calendar",calG:"Google Calendar",calTitre:"Studio ASH session (to be confirmed)",suiteT:"What happens next",suite1:"The studio replies to confirm your slot.",suite2:"You get the exact address with the confirmation.",suite3:"Bring your files or your beat on a USB stick or your phone.",
   description:"Recording and mixing studio in Barcelona, sound engineer included. Bring your voice, your beat or your band and leave with a track ready to release.",
-  reserver:"Book",entrer:"Step into the studio",reserverSession:"Book a session",choisir:"Choose",
+  reserver:"Book",entrer:"Step into the studio",reserverSession:"Book a session",ouvrirCal:"Open the calendar",choisir:"Choose",
   titre:"Book your session",prestations:"Services and prices",calendrier:"Calendar",moisPrec:"Previous month",moisSuiv:"Next month",
   jours:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],complet:"fully booked or closed",
   aide:"The longer the line under a date, the more time is left.",onde:"The wave moves when the studio is free.",heureDebut:"Start time",
-  taSession:"Your session",prenom:"First name",tel:"Phone number",courriel:"Email",
-  donnees:"Preview version: this form sends nothing.",envoyer:"Send my request",enCours:"Sending…",envoyee:"Preview: nothing was sent",infoEnvoyee:"On the live site, the studio would now receive this request.",autre:"Make another request",
+  taSession:"Your session",prenom:"Artist name",tel:"Phone number",courriel:"Email",
+  donnees:"Your details are only used to handle your request.",envoyer:"Send my request",enCours:"Sending…",envoyee:"Request sent",infoEnvoyee:"The studio has your request and your slot is on hold. You’ll get a reply to confirm it.",autre:"Make another request",
   errInsta:"Check your Instagram username.",errTel:"Check your phone number.",errPris:"That slot has just been taken. Choose another time.",errTrop:"Too many requests for now. Email us at "+STUDIO.email+".",errReseau:"We couldn’t send it automatically. Send it yourself by email:",projet:"Your project, in a few words (optional)",
   preparer:"Prepare my request",heureDabord:"Choose a time first",choisisHeure:"Choose a start time.",
   prete:"Your request is ready, now send it",modifier:"Edit my request",
-  quandOuvert:"Sessions: Sunday to Thursday, 1 pm to 4 am. Mixing: weekends.",nuit:(a,b)=>`night of ${a} to ${b}`,
+  quandOuvert:"Tue 3 pm to midnight. Wed and Fri 6 pm to 2 am. Sat 6 pm to 6 am. Sun 2 pm to midnight. Mixing: weekends only.",nuit:(a,b)=>`night of ${a} to ${b}`,
   ville:"Barcelona",studio:"Studio",voix:"Recording",mix:"Mixing",prix:"Prices",dispos:"Availability",contactNav:"Contact",menu:"Menu",
   prochain:(j,h)=>`Next available slot: ${j}, ${h}`,plage:(a,b)=>`from ${a} to ${b}`,rdv:a=>`appointment at ${a}`,
   bonjour:"Hi, I’d like to book a session.",projetMsg:"Project:",objet:"Booking:",
   infoCalendly:"Confirm your slot on Calendly to secure it.",info:m=>`Send this message to ${m}. Your slot is booked once the studio confirms it.`,
   calendly:"Confirm on Calendly",sms:"Send by text",mail:"Send by email",copier:"Copy the message",copie:"Message copied",selection:"Message selected, copy it",
-  exemple:"Sample texts, prices, opening hours and contact details",appleMusic:"",
-  taux:"sound engineer included",bombe:"Drop a bomb on the city",reconstruire:"Rebuild the city",jouer:"Play the music",couper:"Mute the music",langue:"Change language"},
- fr:{code:"fr-FR",
+  exemple:"Sample texts, prices, opening hours and contact details",medley:"Ash playlist",
+  taux:"sound engineer included",bombe:"Drop a bomb on the city",paToucher:"Don’t touch",reconstruireCourt:"Rebuild",reconstruire:"Rebuild the city",jouer:"Play the music",couper:"Mute the music",touche:"Tap to play",langue:"Change language"},
+ fr:{code:"fr-FR",resa:"Réserver",des:"dès",aHeure:" à ",auPlusTot:"Au plus tôt",proch:"Prochain créneau libre",passer:"Passer l’intro",ecoute:"Écoute le studio",ecouteT:"Tourne le disque ou choisis un son.",prec:"Son précédent",suiv:"Son suivant",volume:"Volume",position:"Position dans le son",disque:"Disque : clique pour lancer ou couper, tourne pour scratcher",lire:"Écouter",formules:"Prix",changer:"Changer",plusProjet:"Parle-nous de ton projet (facultatif)",continuer:"Continuer",cal:"Ajouter à mon calendrier",calG:"Google Agenda",calTitre:"Session Studio ASH (à confirmer)",suiteT:"Et maintenant",suite1:"Le studio te répond pour confirmer ton créneau.",suite2:"Tu reçois l’adresse exacte avec la confirmation.",suite3:"Viens avec tes fichiers ou ta prod sur clé USB ou sur ton téléphone.",
   description:"Studio d’enregistrement et de mixage à Barcelone, ingé son compris. Tu viens avec ta voix, ta prod ou ton groupe, tu repars avec un son prêt à sortir.",
-  reserver:"Réserver",entrer:"Entrer dans le studio",reserverSession:"Réserver une session",choisir:"Choisir",
+  reserver:"Réserver",entrer:"Entrer dans le studio",reserverSession:"Réserver une session",ouvrirCal:"Ouvre le calendrier",choisir:"Choisir",
   titre:"Réserve ta session",prestations:"Prestations et prix",calendrier:"Calendrier",moisPrec:"Mois précédent",moisSuiv:"Mois suivant",
   jours:["lun.","mar.","mer.","jeu.","ven.","sam.","dim."],complet:"complet ou fermé",
   aide:"Plus le trait sous la date est long, plus il reste de place.",onde:"L’onde vibre quand le studio est libre.",heureDebut:"Heure de début",
-  taSession:"Ta session",prenom:"Prénom",tel:"Numéro de téléphone",courriel:"E-mail",
-  donnees:"Version test : ce formulaire n’envoie rien.",envoyer:"Envoyer ma demande",enCours:"Envoi…",envoyee:"Version test : rien n’a été envoyé",infoEnvoyee:"Sur le vrai site, le studio recevrait maintenant cette demande.",autre:"Faire une autre demande",
+  taSession:"Ta session",prenom:"Nom d’artiste",tel:"Numéro de téléphone",courriel:"E-mail",
+  donnees:"Tes coordonnées servent uniquement à traiter ta demande.",envoyer:"Envoyer ma demande",enCours:"Envoi…",envoyee:"Demande envoyée",infoEnvoyee:"Le studio a reçu ta demande et ton créneau est mis de côté. Tu recevras une réponse pour le confirmer.",autre:"Faire une autre demande",
   errInsta:"Vérifie ton pseudo Instagram.",errTel:"Vérifie ton numéro de téléphone.",errPris:"Ce créneau vient d’être pris. Choisis une autre heure.",errTrop:"Trop de demandes pour le moment. Écris-nous à "+STUDIO.email+".",errReseau:"L’envoi automatique n’a pas marché. Envoie ta demande par e-mail :",projet:"Ton projet, en deux mots (facultatif)",
   preparer:"Préparer ma demande",heureDabord:"Choisis d’abord une heure",choisisHeure:"Choisis une heure de début.",
   prete:"Ta demande est prête, envoie-la",modifier:"Modifier ma demande",
-  quandOuvert:"Sessions : du dimanche au jeudi, de 13 h à 4 h du matin. Mixage : le week-end.",nuit:(a,b)=>`nuit de ${a} à ${b}`,
+  quandOuvert:"Mardi de 15 h à minuit. Mercredi et vendredi de 18 h à 2 h. Samedi de 18 h à 6 h. Dimanche de 14 h à minuit. Mixage : le week-end seulement.",nuit:(a,b)=>`nuit de ${a} à ${b}`,
   ville:"Barcelone",studio:"Studio",voix:"Enregistrement",mix:"Mixage",prix:"Prix",dispos:"Dispos",contactNav:"Contact",menu:"Menu",
   prochain:(j,h)=>`Prochain créneau : ${j}, ${h}`,plage:(a,b)=>`de ${a} à ${b}`,rdv:a=>`rendez-vous à ${a}`,
   bonjour:"Bonjour, je voudrais réserver une session.",projetMsg:"Projet :",objet:"Réservation :",
   infoCalendly:"Valide ton créneau sur Calendly pour le bloquer.",info:m=>`Envoie ce message à ${m}. Le créneau est réservé une fois confirmé par le studio.`,
   calendly:"Valider sur Calendly",sms:"Envoyer par SMS",mail:"Envoyer par e-mail",copier:"Copier le message",copie:"Message copié",selection:"Message sélectionné, copie-le",
-  exemple:"Textes, tarifs, horaires et coordonnées d’exemple",appleMusic:"",
-  taux:"ingé son compris",bombe:"Lâcher une bombe sur la ville",reconstruire:"Reconstruire la ville",jouer:"Lancer la musique",couper:"Couper la musique",langue:"Changer de langue"},
- es:{code:"es-ES",
+  exemple:"Textes, tarifs, horaires et coordonnées d’exemple",medley:"Ash playlist",
+  taux:"ingé son compris",bombe:"Lâcher une bombe sur la ville",paToucher:"Pas toucher",reconstruireCourt:"Reconstruire",reconstruire:"Reconstruire la ville",jouer:"Lancer la musique",couper:"Couper la musique",touche:"Touche pour écouter",langue:"Changer de langue"},
+ es:{code:"es-ES",resa:"Reservar",des:"desde",aHeure:" a las ",auPlusTot:"Lo antes posible",proch:"Próximo hueco libre",passer:"Saltar la intro",ecoute:"Escucha el estudio",ecouteT:"Gira el disco o elige un tema.",prec:"Tema anterior",suiv:"Tema siguiente",volume:"Volumen",position:"Posición en el tema",disque:"Disco: haz clic para poner o parar, gíralo para hacer scratch",lire:"Escuchar",formules:"Precios",changer:"Cambiar",plusProjet:"Cuéntanos tu proyecto (opcional)",continuer:"Continuar",cal:"Añadir a mi calendario",calG:"Google Calendar",calTitre:"Sesión Studio ASH (por confirmar)",suiteT:"Y ahora",suite1:"El estudio te responde para confirmar tu hora.",suite2:"Recibes la dirección exacta con la confirmación.",suite3:"Trae tus archivos o tu base en un USB o en el móvil.",
   description:"Estudio de grabación y mezcla en Barcelona, técnico de sonido incluido. Ven con tu voz, tu base o tu grupo y sal con un tema listo para publicar.",
-  reserver:"Reservar",entrer:"Entrar en el estudio",reserverSession:"Reservar una sesión",choisir:"Elegir",
+  reserver:"Reservar",entrer:"Entrar en el estudio",reserverSession:"Reservar una sesión",ouvrirCal:"Abre el calendario",choisir:"Elegir",
   titre:"Reserva tu sesión",prestations:"Servicios y precios",calendrier:"Calendario",moisPrec:"Mes anterior",moisSuiv:"Mes siguiente",
   jours:["lun","mar","mié","jue","vie","sáb","dom"],complet:"completo o cerrado",
   aide:"Cuanto más larga es la línea bajo la fecha, más tiempo libre queda.",onde:"La onda vibra cuando el estudio está libre.",heureDebut:"Hora de inicio",
-  taSession:"Tu sesión",prenom:"Nombre",tel:"Número de teléfono",courriel:"Correo electrónico",
-  donnees:"Versión de prueba: este formulario no envía nada.",envoyer:"Enviar mi solicitud",enCours:"Enviando…",envoyee:"Versión de prueba: no se ha enviado nada",infoEnvoyee:"En la web real, el estudio recibiría ahora esta solicitud.",autre:"Hacer otra solicitud",
+  taSession:"Tu sesión",prenom:"Nombre artístico",tel:"Número de teléfono",courriel:"Correo electrónico",
+  donnees:"Tus datos solo se usan para gestionar tu solicitud.",envoyer:"Enviar mi solicitud",enCours:"Enviando…",envoyee:"Solicitud enviada",infoEnvoyee:"El estudio ha recibido tu solicitud y tu hora queda reservada provisionalmente. Recibirás una respuesta para confirmarla.",autre:"Hacer otra solicitud",
   errInsta:"Revisa tu usuario de Instagram.",errTel:"Revisa tu número de teléfono.",errPris:"Esa hora acaba de ocuparse. Elige otra.",errTrop:"Demasiadas solicitudes por ahora. Escríbenos a "+STUDIO.email+".",errReseau:"No se ha podido enviar automáticamente. Envíala por correo:",projet:"Tu proyecto, en pocas palabras (opcional)",
   preparer:"Preparar mi solicitud",heureDabord:"Elige primero una hora",choisisHeure:"Elige una hora de inicio.",
   prete:"Tu solicitud está lista, envíala",modifier:"Modificar mi solicitud",
-  quandOuvert:"Sesiones: de domingo a jueves, de 13:00 a 4:00. Mezclas: los fines de semana.",nuit:(a,b)=>`noche del ${a} al ${b}`,
+  quandOuvert:"Martes de 15:00 a 0:00. Miércoles y viernes de 18:00 a 2:00. Sábado de 18:00 a 6:00. Domingo de 14:00 a 0:00. Mezclas: solo los fines de semana.",nuit:(a,b)=>`noche del ${a} al ${b}`,
   ville:"Barcelona",studio:"Estudio",voix:"Grabación",mix:"Mezcla",prix:"Precios",dispos:"Disponibilidad",contactNav:"Contacto",menu:"Menú",
   prochain:(j,h)=>`Próximo hueco libre: ${j}, ${h}`,plage:(a,b)=>`de ${a} a ${b}`,rdv:a=>`cita a las ${a}`,
   bonjour:"Hola, me gustaría reservar una sesión.",projetMsg:"Proyecto:",objet:"Reserva:",
   infoCalendly:"Confirma tu hora en Calendly para reservarla.",info:m=>`Envía este mensaje a ${m}. La reserva es firme cuando el estudio la confirma.`,
   calendly:"Confirmar en Calendly",sms:"Enviar por SMS",mail:"Enviar por correo",copier:"Copiar el mensaje",copie:"Mensaje copiado",selection:"Mensaje seleccionado, cópialo",
-  exemple:"Textos, precios, horarios y datos de contacto de ejemplo",appleMusic:"",
-  taux:"técnico de sonido incluido",bombe:"Lanzar una bomba sobre la ciudad",reconstruire:"Reconstruir la ciudad",jouer:"Poner la música",couper:"Silenciar la música",langue:"Cambiar de idioma"}
+  exemple:"Textos, precios, horarios y datos de contacto de ejemplo",medley:"Ash playlist",
+  taux:"técnico de sonido incluido",bombe:"Lanzar una bomba sobre la ciudad",paToucher:"No tocar",reconstruireCourt:"Reconstruir",reconstruire:"Reconstruir la ciudad",jouer:"Poner la música",couper:"Silenciar la música",touche:"Toca para escuchar",langue:"Cambiar de idioma"}
 };
 // Langue : celle du lien (?lang=fr), sinon le dernier choix du visiteur, sinon l'anglais
 let langue=LANGUE_DE_BASE;
@@ -496,7 +548,7 @@ function onde(t=0){                        // l'onde des disponibilités, redess
     return mid-mid*(dans?.74*choc:.5)*v*c*Math.sin(x*.5-s*5)*(.7+.3*Math.sin(x*.171+s*2));
   };
   const trace=(a,b,c,l)=>{if(b<=a)return;g.strokeStyle=c;g.lineWidth=l;g.beginPath();for(let x=a;x<=b;x+=1.5)g.lineTo(x,y(x));g.stroke()};
-  if(k){trace(0,selA,"#fff",1.4);trace(selB,W,"#fff",1.4);g.fillStyle="#fff";g.fillRect(selA,4,selB-selA,bas-8);trace(selA+2,selB-2,"#007a5e",2)}
+  if(k){trace(0,selA,"#fff",1.4);trace(selB,W,"#fff",1.4);g.fillStyle="#fff";g.fillRect(selA,4,selB-selA,bas-8);trace(selA+2,selB-2,"#007065",2)}
   else trace(0,W,"#fff",1.4);
   g.fillStyle="#fff";g.font='500 14px "Albert Sans",sans-serif';
   for(let i=0;i<=n;i+=px<(langue==="en"?46:34)?2:1){const x=i*px;
@@ -518,6 +570,8 @@ function texte(){
   const p=presta(),pr=$("f-projet").value.trim();
   return `${dit("bonjour")}\n\n${mot(p.nom)} (${p.sansHeure||p.dansNom?"":p.duree+" h, "}${euros(p.prix)})\n${maj(quand())} ${date(e.jour).getFullYear()}, ${plage(p)}\n\n${$("f-prenom").value.trim()}\nInstagram: @${insta()}\n${$("f-tel").value.trim()}\n${$("f-mail").value.trim()}`+(pr?`\n${dit("projetMsg")} ${pr}`:"");
 }
+function instantBcn(k,h){                  // l'heure de Barcelone, en temps universel (été comme hiver)
+  const[a,m,j]=k.split("-").map(Number),u=Date.UTC(a,m-1,j,h),v=new Date(u),z=t=>new Date(v.toLocaleString("en-US",{timeZone:t})).getTime();return u-(z("Europe/Madrid")-z("UTC"))}
 function suite(){
   const p=presta(),l=departs(e.jour);
   const liste=e.jour+l;
@@ -529,7 +583,11 @@ function suite(){
   if($("recap").textContent!==vuRecap){vuRecap=$("recap").textContent;jouer($("recap"),"change")}
   total(p.prix);
   $("go").disabled=e.h===null||enCours;
-  $("go").textContent=e.h===null?dit("heureDabord"):enCours?dit("enCours"):dit("envoyer");
+  const fini=!!(e.pret&&e.envoye);$("apres").hidden=!fini;
+  if(fini){const t0=instantBcn(e.jour,e.h),f=t=>new Date(t).toISOString().replace(/[-:]|\.\d+/g,""),a=f(t0),b=f(t0+p.duree*36e5),ti=dit("calTitre"),de=mot(p.nom)+", "+euros(p.prix);
+    $("ics").href="data:text/calendar;charset=utf-8,"+encodeURIComponent(["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Studio ASH//Site//FR","BEGIN:VEVENT","UID:"+a+"-"+e.p+"@studio-ash","DTSTAMP:"+f(Date.now()),"DTSTART:"+a,"DTEND:"+b,"STATUS:TENTATIVE","SUMMARY:"+ti,"DESCRIPTION:"+de.replace(/,/g,"\\,"),"LOCATION:"+STUDIO.adresse.replace(/,/g,"\\,"),"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+ti,"TRIGGER:-P1D","END:VALARM","END:VEVENT","END:VCALENDAR",""].join("\r\n"));
+    $("gcal").href="https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(ti)+"&dates="+a+"/"+b+"&details="+encodeURIComponent(de)+"&location="+encodeURIComponent(STUDIO.adresse)}
+  $("go").textContent=e.h===null?dit("heureDabord"):enCours?dit("enCours"):dit(STUDIO.envoi?"envoyer":"preparer");
   const pret=e.pret&&e.h!==null;
   $("form").hidden=pret;$("envoi").hidden=!pret;
   if(pret){
@@ -540,8 +598,8 @@ function suite(){
       (n?`<a href="sms:${n}?&body=${encodeURIComponent(m)}">${dit("sms")}</a>`:"")+`<a ${n?'class="s" ':""}href="mailto:${esc(STUDIO.email)}?subject=${encodeURIComponent(dit("objet")+" "+mot(p.nom))}&body=${encodeURIComponent(m)}">${dit("mail")}</a>`)+`<button type="button" class="s" id="copie">${dit("copier")}</button>`;
   }
 }
-function tout(){calendrier();suite();onde(performance.now())}
-function choisir(h){e.h=h;e.pret=e.envoye=false;suite();secousse()}
+function tout(){calendrier();suite();onde(performance.now());barre();rapides()}
+function choisir(h){e.h=h;e.pret=e.envoye=false;suite();secousse();barre();rapides()}
 document.addEventListener("click",ev=>{const b=ev.target.closest("[data-vers],[data-presta]");if(!b)return;
   if(b.dataset.presta){const i=$("p-"+b.dataset.presta);if(!i.checked)i.click()}
   menu(false);vers(b.dataset.vers||"reserver")});
@@ -577,7 +635,7 @@ $("form").addEventListener("submit",async ev=>{ev.preventDefault();if(e.h===null
     if(r?.raison==="trop"){suite();return err("errTrop")}
     e.envoye=!!r?.ok;e.rate=!e.envoye;
   }
-  e.envoye=true;e.pret=true;suite();$("etitre").focus()});
+  e.pret=true;suite();$("etitre").focus();if(e.envoye)agenda()});
 $("retour").onclick=()=>{if(e.envoye)e.h=null;e.pret=e.envoye=false;suite();$("f-prenom").focus()};
 $("btns").addEventListener("click",async ev=>{if(ev.target.id!=="copie")return;
   try{await navigator.clipboard.writeText($("msg").textContent);ev.target.textContent=dit("copie")}
@@ -597,11 +655,18 @@ const tampon=(c,W,H)=>{                    // prépare un canvas net à la bonne
   const g=c.getContext("2d");g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,W,H);return g;
 };
 let recaler=()=>{};
-const VOYAGE={ville:.425,studio:.575,voix:.685,mix:.81},SANS3D={voix:.61,mix:.77};      // où s'arrêter le long du défilement
+// [part du défilement en écrans, position dans le voyage] : la plongée, la ville et son dirigeable, l'arc, le studio, les étapes
+const TRAJET=(()=>{const k=[[0,0],[1.1,.108],[1.6,.18],[2.1,.325],[2.6,.395],[3.4,.437],[4.7,.588],[5.1,.622],[5.8,.725],[6.45,.85],[7.1,1]],n=k.length,L=k[n-1][0],x=k.map(a=>a[0]/L),y=k.map(a=>a[1]);
+  const d=x.slice(1).map((v,i)=>(y[i+1]-y[i])/(v-x[i])),m=x.map((_,i)=>i===0?d[0]:i===n-1?d[n-2]:2*d[i-1]*d[i]/(d[i-1]+d[i]));      // pentes adoucies : pas d'à-coup entre deux étapes
+  return q=>{q=borne(q);let i=0;while(i<n-2&&q>x[i+1])i++;const h=x[i+1]-x[i],t=(q-x[i])/h,u=t*t,w=u*t;return borne((2*w-3*u+1)*y[i]+(w-2*u+t)*h*m[i]+(3*u-2*w)*y[i+1]+(w-u)*h*m[i+1])}})();
+const trajet=q=>document.documentElement.classList.contains("d3")?TRAJET(q):q;
+const defile=p=>{if(!document.documentElement.classList.contains("d3"))return p;let a=0,b=1;for(let i=0;i<30;i++){const c=(a+b)/2;TRAJET(c)<p?a=c:b=c}return a};      // l'inverse : où défiler pour voir un moment du voyage
+window.defileVers=defile;
+const VOYAGE={ville:.425,studio:.588,voix:.685,mix:.81},SANS3D={voix:.61,mix:.77};      // où s'arrêter le long du défilement
 function hauteur(id){                      // position d'une rubrique dans la page
   const z=$("histoire"),d3=document.documentElement.classList.contains("d3");
   if(id==="haut")return 0;
-  if(id in VOYAGE){if(calme)return document.querySelector(`.pas[data-p="${id}"]`)?.offsetTop??0;return z.offsetTop+(d3?VOYAGE:SANS3D)[id]*(z.offsetHeight-innerHeight)}
+  if(id in VOYAGE){if(calme)return document.querySelector(`.pas[data-p="${id}"]`)?.offsetTop??0;return z.offsetTop+defile((d3?VOYAGE:SANS3D)[id])*(z.offsetHeight-ecran())}
   let y=0;for(let x=$(id);x;x=x.offsetParent)y+=x.offsetTop;return y-(id==="reserver"?0:id==="dispos"?112:64);
 }
 function vers(id){                         // longue distance : fondu plutôt qu'un défilement qui clignote
@@ -615,9 +680,9 @@ addEventListener("keydown",ev=>{if(ev.key==="Escape")menu(false)});
 
 let numero=Math.floor(Math.random()*CITATIONS.length);
 function citer(n){                         // affiche une citation, mot à mot
-  numero=n%CITATIONS.length;const[c,es,s,fr]=CITATIONS[numero],q=$("citation");
+  numero=n%CITATIONS.length;const[c,es,s,fr,qui="Kanye West"]=CITATIONS[numero],q=$("citation");
   q.innerHTML=("“"+c+"”").split(" ").map((m,i)=>`<span class="t"><i style="--n:${i}">${esc(m)}</i></span>`).join(" ");
-  $("traduction").textContent=langue==="fr"?fr:es;$("traduction").lang=langue==="fr"?"fr":"es";jouer($("traduction"),"change");$("source").textContent=s;q.parentNode.classList.remove("part");
+  $("traduction").textContent=langue==="fr"?fr:es;$("traduction").lang=langue==="fr"?"fr":"es";jouer($("traduction"),"change");$("source").textContent=qui+", "+s;q.parentNode.classList.remove("part");
 }
 
 function film(){
@@ -625,7 +690,7 @@ function film(){
   const pas=[...document.querySelectorAll(".pas")],lettres=[...document.querySelectorAll("h1 .o")];
   const bas=a0.querySelector("div"),titre=document.querySelector(".titre h2"),bande=document.querySelector(".onde"),fin=$("finale");
   let monde=null,y0=scrollY,vit=0,p=0,vu=true,chocs=[],px=-1,force=0,vise=0,dernier=0,prochain=2600;
-  const but=()=>borne(scrollY/Math.max(1,zone.offsetHeight-innerHeight));
+  const but=()=>trajet(scrollY/Math.max(1,zone.offsetHeight-ecran()));
   const montrer=(el,o,y)=>{el.style.visibility=o>.01?"visible":"hidden";el.style.opacity=o;el.style.transform=`translateY(${y}px)`};
 
   function peindre(t){
@@ -658,30 +723,31 @@ function film(){
     g.lineJoin="round";
     for(let i=0;i<7;i++){
       const o=i===3?cles(p,[[.16,1],[.21,.3],[.45,.3],[.5,1]]):autres*(1-Math.abs(i-3)*.17)*(bleu>.5?.6:1);if(o<.02)continue;
-      g.globalAlpha=o;g.strokeStyle=i===3||bleu>.5?"#fff":"#5fe0bd";g.lineWidth=i===3?1.7:1.1;
+      g.globalAlpha=o;g.strokeStyle=i===3||bleu>.5?"#fff":"#36ceb9";g.lineWidth=i===3?1.7:1.1;
       g.beginPath();for(let x=0;x<=W+2;x+=2.5)g.lineTo(x,y(x,i));g.stroke();
     }
     g.globalAlpha=1;
   }
 
   // où tombent les textes le long du défilement : avec la 3D, et sans
-  const CH={voyage:{titre:.07,texte:[.18,.2,.29,.325],pas:[[.64,.725],[.77,.85],[.9,2]]},onde:{titre:.15,texte:[.17,.21,.41,.45],pas:[[.55,.67],[.71,.83],[.87,2]]}};
-  let citeVu=false,citeT=0;
+  const CH={voyage:{titre:.07,texte:[.18,.2,.29,.325],pas:[[.645,.725],[.77,.85],[.905,2]]},onde:{titre:.15,texte:[.17,.21,.41,.45],pas:[[.55,.67],[.71,.83],[.87,2]]}};
+  let citeVu=false,citeT=0,lecture=0;      // lecture : 1 quand la citation est bien visible
   function placer(t){
     const C=monde?CH.voyage:CH.onde,h=borne(p/C.titre),W=innerWidth,m=(lettres.length-1)/2;
     lettres.forEach((l,i)=>{const v=h*(1-h)*4;
       l.style.transform=h?`translate(${(i-m)*h*h*W*.075}px,${Math.sin(i*1.9+t/45)*v*9-h*h*50}px) scaleY(${1+h*.9})`:""});
     a0.style.opacity=1-borne((h-.45)/.55);a0.style.visibility=h<1?"visible":"hidden";
     bas.style.opacity=1-borne(h*3);bas.style.visibility=h<.33?"inherit":"hidden";
-    const e1=borne((p-C.texte[0])/.03),s1=borne((p-C.texte[3])/.03);
-    montrer(a1,e1*(1-s1),(1-e1)*60-s1*60);
+    const e1=monde?0:borne((p-C.texte[0])/.03),s1=borne((p-C.texte[3])/.03);
+    lecture=e1*(1-s1);montrer(a1,lecture,(1-e1)*60-s1*60);
     const la=e1*(1-s1)>.01;                // les citations ne tournent que lorsqu'on les voit
     if(la&&!citeVu){citeT=t;citer(numero+1)}
     else if(la&&t-citeT>CITATION_DUREE*1000&&!document.hidden){citeT=t;a1.firstElementChild.classList.add("part");setTimeout(()=>citer(numero+1),400)}
     citeVu=la;
+    const fo=monde?borne((p-.572)/.012)*(1-borne((p-.618)/.014)):0;montrer($("formules"),fo,(1-fo)*30);
     pas.forEach((el,i)=>{const d=C.pas[i][0],f=C.pas[i][1];
       const a=borne((p-d)/.025),b=borne((p-f)/.02);montrer(el,a*(1-b),(1-a)*70-b*70);
-      const n=el.querySelector("strong"),v=euros(Math.round(+n.dataset.v*(1-(1-a)**3)));if(n.textContent!==v)n.textContent=v});
+      const n=el.querySelector("strong");if(!n)return;const v=euros(Math.round(+n.dataset.v*(1-(1-a)**3)));if(n.textContent!==v)n.textContent=v});
   }
 
   function ailleurs(){                     // effets liés au défilement hors de l'ouverture
@@ -702,6 +768,14 @@ function film(){
   zone.addEventListener("pointerdown",ev=>chocs.push({t:performance.now()-t0,x:ev.clientX}));
   recaler=()=>{y0=scrollY};addEventListener("recaler",()=>recaler());
   let bascule=0;
+  // un clic sur l'écran du haut : on est aspiré dedans, puis on ressort devant le calendrier
+  const cta=$("cta3d"),DUREE=1700;let asp=0,pAsp=0;
+  const nommerCta=()=>cta.setAttribute("aria-label",dit("reserverSession"));nommerCta();addEventListener("langue",nommerCta);
+  cta.addEventListener("click",()=>{if(asp)return;vol=0;asp=performance.now();pAsp=p;cta.hidden=true;const c=document.documentElement.classList;c.add("aspire");
+    setTimeout(()=>c.add("saut"),DUREE-260);
+    setTimeout(()=>{scrollTo({top:hauteur("dispos"),behavior:"instant"});recaler();asp=0;c.remove("aspire");c.add("sorti");
+      setTimeout(()=>{c.remove("saut");$("cal").querySelector(`[data-k="${e.jour}"]`)?.focus({preventScroll:true})},60);setTimeout(()=>c.remove("sorti"),1100)},DUREE+60)});
+  for(const x of["wheel","touchmove"])addEventListener(x,ev=>{if(asp&&ev.cancelable)ev.preventDefault()},{passive:false});
   const plat=x=>{if(x?.message)console.warn("3D indisponible :",x.message);monde=null;document.documentElement.classList.remove("d3")};   // sans 3D, l'onde 2D prend le relais
   const charger=src=>new Promise((ok,non)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=non;document.head.append(s)});
   charger("three.min.js").then(()=>charger("lieu.js")).then(()=>charger("monde.js")).then(()=>{
@@ -709,23 +783,27 @@ function film(){
     const caler=()=>document.documentElement.style.setProperty("--haut",(monde?monde.haut()*100:24)+"%");
     caler();addEventListener("resize",caler);
     const av=zone.offsetHeight,y=scrollY;document.documentElement.classList.add("d3");
-    if(y>50){scrollTo({top:y<av-innerHeight?y*(zone.offsetHeight-innerHeight)/(av-innerHeight):y+zone.offsetHeight-av,behavior:"instant"});y0=scrollY}
+    if(y>50){scrollTo({top:y<av-ecran()?y*(zone.offsetHeight-ecran())/(av-ecran()):y+zone.offsetHeight-av,behavior:"instant"});y0=scrollY}
     $("monde").addEventListener("webglcontextlost",plat);
   }).catch(plat);
   // « Entrer » : le voyage se joue tout seul ; le moindre geste rend la main
   let vol=0;const poser=()=>{vol=0};
   ["wheel","touchstart","keydown","pointerdown"].forEach(x=>addEventListener(x,poser,{passive:true}));
-  $("entrer").addEventListener("click",()=>{const de=scrollY,a=(zone.offsetHeight-innerHeight)*(monde?.612:.6),id=vol=performance.now(),dure=monde?17000:9000;
-    const f=n=>{if(vol!==id)return;const q=borne((n-id)/dure);scrollTo({top:de+(a-de)*(q<.12?q*q/.2112:q>.88?1-(1-q)**2/.2112:(q-.06)/.88),behavior:"instant"});if(q<1)requestAnimationFrame(f)};requestAnimationFrame(f)});
+  $("entrer").addEventListener("click",()=>{const de=scrollY,a=(zone.offsetHeight-ecran())*(monde?defile(.605):.6),id=vol=performance.now(),dure=monde?11000:9000;let q=0,av=id;      // le voyage ralentit le temps de lire la citation
+    const f=n=>{if(vol!==id)return;q=borne(q+Math.max(0,Math.min(100,n-av))/dure*(1-.5*lecture));av=n;scrollTo({top:de+(a-de)*(q<.12?q*q/.2112:q>.88?1-(1-q)**2/.2112:(q-.06)/.88),behavior:"instant"});if(q<1)requestAnimationFrame(f)};requestAnimationFrame(f)});
   const image=now=>{
-    const dt=Math.min(60,now-dernier);dernier=now;
-    const avant=y0,H=innerHeight,long=Math.max(1,zone.offsetHeight-H);
+    const dt=Math.min(60,Math.max(1,now-dernier));dernier=now;
+    const avant=y0,H=innerHeight,long=Math.max(1,zone.offsetHeight-ecran());
     y0+=(scrollY-y0)*(1-Math.exp(-dt/110));if(Math.abs(scrollY-y0)<.4)y0=scrollY;
-    p=borne(y0/long);vit+=(Math.min(1,Math.abs(y0-avant)/dt/6)-vit)*.12;
+    p=trajet(y0/long);vit+=(Math.min(1,Math.abs(y0-avant)/dt/6)-vit)*.12;
     force+=(vise-force)*.08;
     if(now-t0>prochain){prochain=now-t0+4200;if(vu&&p<.05)chocs.push({t:now-t0,x:cv.clientWidth/2})}
     if(vu)placer(now);
-    if(monde){try{monde.image({t:(now-t0)/1000,dt,p,v:vit,apres:borne((y0-long)/(H*.9)),fin:doux(borne(((y0+H-fin.offsetTop)/(H*1.05)-.3)/.7))})}catch(x){plat(x)}}
+    if(asp)p=pAsp;
+    if(monde){try{const z=monde.image({t:(now-t0)/1000,dt,p,asp:asp?borne((now-asp)/DUREE,.001):0,v:vit,apres:borne((y0-long)/(H*.9)),fin:doux(borne(((y0+H-fin.offsetTop)/(H*1.05)-.3)/.7))});
+      if(cta.hidden!==!z)cta.hidden=!z;if(z){cta.style.transform=`translate(${z[0]}px,${z[1]}px)`;cta.style.width=z[2]+"px";cta.style.height=z[3]+"px"}
+      const v=p>.37&&p<.475&&!asp&&y0<long+H*.4?monde.dirigeable():null,l=$("dir3d");if(l.hidden!==!v)l.hidden=!v;if(v){l.style.transform=`translate(${v[0]}px,${v[1]}px)`;l.style.width=v[2]+"px";l.style.height=v[3]+"px"}
+      const d=window.platine&&p>.93&&!asp&&y0<long+H*.4?monde.disque():null,b=$("disque3d");if(b.hidden!==!d)b.hidden=!d;if(d){b.style.transform=`translate(${d[0]}px,${d[1]}px)`;b.style.width=d[2]+"px";b.style.height=d[3]+"px"}}catch(x){cta.hidden=true;plat(x)}}
     if(vu&&!(monde&&now-bascule>900))peindre(now-t0);
     ailleurs();onde(now);
     requestAnimationFrame(image);
@@ -742,12 +820,39 @@ function traduire(){                       // pose tous les textes dans la langu
   document.querySelectorAll("[data-ta]").forEach(x=>x.setAttribute("aria-label",dit(x.dataset.ta)));
   for(const p of PRESTATIONS)document.querySelectorAll(`[data-p="${p.id}"]`).forEach(x=>{
     x.querySelector("h2,b").textContent=mot(p.nom);x.querySelector("p,small").textContent=mot(p.texte);x.querySelector("strong,em").textContent=euros(p.prix)});
+  for(const b of document.querySelectorAll("[data-f]")){const p=PRESTATIONS.find(x=>x.id===b.dataset.f);b.firstChild.textContent=mot(p.nom);b.lastChild.textContent=euros(p.prix)}
   prochainCreneau();
   citer(numero);tout();
 }
+// « Demain, 13:00 » ou « Dim. 27 déc., 13:00 »
+function quandCourt(k,h,m="short"){
+  const a=new Date();a.setHours(0,0,0,0);const n=Math.round((date(k)-a)/864e5),L=dit("code");
+  return maj(n<2?new Intl.RelativeTimeFormat(L,{numeric:"auto"}).format(n,"day"):date(k).toLocaleDateString(L,{weekday:m,day:"numeric",month:m}))+", "+hh(h)+nuit(k,h)}
+// les trois prochains jours libres pour la formule choisie, à leur première heure
+function rapides(){
+  const d=new Date(),l=[];d.setHours(0,0,0,0);
+  for(let i=0;i<120&&l.length<3;i++){const k=cle(d),h=departs(k)[0];if(h!==undefined)l.push([k,h]);d.setDate(d.getDate()+1)}
+  $("rapides").hidden=!l.length;$("rapides-l").innerHTML=l.map(([k,h])=>`<button type="button" data-rj="${k}" data-rh="${h}" aria-pressed="${k===e.jour&&h===e.h}">${quandCourt(k,h).replace(/, (?=[^,]*$)/,"<br>")}</button>`).join("")}
+$("rapides").addEventListener("click",ev=>{const b=ev.target.closest("[data-rj]");if(!b)return;
+  const d=date(b.dataset.rj);Object.assign(e,{jour:b.dataset.rj,h:+b.dataset.rh,mois:[d.getFullYear(),d.getMonth()],pret:false,envoye:false});tout();vers("contact")});
+let proch=null;                            // le premier créneau libre, proposé dès l'accueil
+$("prochain").onclick=()=>{if(!proch)return vers("reserver");
+  const i=$("p-"+PRESTATIONS[0].id);i.checked=true;Object.assign(e,{p:PRESTATIONS[0].id,jour:proch.jour,h:proch.h,pret:false,envoye:false});
+  const d=date(e.jour);e.mois=[d.getFullYear(),d.getMonth()];tout();vers("contact")};
+// la barre du bas, sur téléphone : elle suit la personne jusqu'au formulaire
+function barre(){
+  const b=$("barre-b");if(!b)return;const p=presta(),r=$("reserver").getBoundingClientRect().top<innerHeight*.6,f=$("contact").getBoundingClientRect().top<innerHeight*.75;
+  const v=f||scrollY<innerHeight*.35?"":r&&e.h!==null?"contact":r?"":"reserver";$("barre").classList.toggle("la",!!v);$("barre").classList.toggle("suite",v==="contact");document.documentElement.classList.toggle("barre-la",!!v);document.documentElement.classList.toggle("au-form",f);$("barre").inert=!v;
+  const min=Math.min(...PRESTATIONS.filter(x=>/voix|demi|jour/.test(x.id)).map(x=>x.prix));
+  if(v){b.dataset.vers=v;const t=v==="contact"?`${dit("continuer")} · ${date(e.jour).toLocaleDateString(dit("code"),{weekday:"short",day:"numeric",month:"short"})}, ${hh(e.h)} · ${euros(p.prix)}`:`${dit("resa")} · ${dit("des")} ${euros(min)}`;if(b.textContent!==t)b.textContent=t}
+  $("passer").classList.toggle("la",scrollY>innerHeight*.35&&scrollY<hauteur("studio")-innerHeight*.25);
+}
+addEventListener("scroll",()=>barre(),{passive:true});addEventListener("resize",()=>barre());
 function prochainCreneau(){
   const choisie=e.p;e.p=PRESTATIONS[0].id;const pj=premier(),ph=departs(pj)[0];e.p=choisie;
-  $("prochain").textContent=ph===undefined?"":dit("prochain")(date(pj).toLocaleDateString(dit("code"),{weekday:"long",day:"numeric",month:"long"}),hh(ph)+nuit(pj,ph));
+  proch=ph===undefined?null:{jour:pj,h:ph};$("prochain").hidden=!proch;
+  if(proch)$("proch-q").textContent=date(pj).toLocaleDateString(dit("code"),{weekday:"long",day:"numeric",month:"long"})+dit("aHeure")+hh(ph)+nuit(pj,ph);
+  barre();
 }
 addEventListener("langue",traduire);
 
@@ -760,7 +865,9 @@ function demarrer(d){
   $("nom").setAttribute("aria-label",STUDIO.nom);
   $("nom").innerHTML=STUDIO.nom.split(" ").map(m=>`<span class="m" aria-hidden="true">${[...m].map(c=>`<span class="o"><span class="l" style="--i:${li++}">${esc(c)}</span></span>`).join("")}</span>`).join(" ");
   $("nav-nom").textContent=STUDIO.nom;
-  $("pas").innerHTML=ETAPES.map(i=>PRESTATIONS.find(p=>p.id===i)).filter(Boolean).map(p=>`<div class="acte pas" data-p="${p.id}"><div class="w"><div><h2></h2><p></p></div><div><strong data-v="${p.prix}"></strong><button class="btn" data-presta="${p.id}" data-t="choisir"></button></div></div></div>`).join("");
+  $("pas").innerHTML=ETAPES.map(i=>PRESTATIONS.find(p=>p.id===i)).filter(Boolean).map(p=>`<div class="acte pas" data-p="${p.id}"><div class="w"><div><h2></h2><p></p></div><div><strong data-v="${p.prix}"></strong><button class="btn" data-presta="${p.id}" data-t="choisir"></button></div></div></div>`).join("")
+    +`<div class="acte pas ecoute"><div class="w"><div><h2 data-t="ecoute"></h2><p data-t="ecouteT"></p></div><section class="lecteur"><p class="l-m" data-t="medley"></p><div class="l-h"><canvas class="poch" width="112" height="112" aria-hidden="true"></canvas><p class="l-t"><b class="n-t"></b><span class="n-a"></span></p></div><p class="l-o"><input type="range" class="n-p jauge" min="0" max="1000" value="0" data-ta="position"><span class="l-d">0:00</span><span class="l-f">-0:15</span></p><p class="l-b"><button data-son="-1" data-ta="prec"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 4v12M16 4.5v11L7.5 10z"/></svg></button><button class="jeu" data-son="0"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="off" d="M6 3.5v13L16.5 10z"/><path class="on" d="M5.5 3.5h3v13h-3zM11.5 3.5h3v13h-3z"/></svg></button><button data-son="1" data-ta="suiv"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15 4v12M4 4.5v11l8.5-5.5z"/></svg></button></p><p class="l-v"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8v4h3l4 3.5v-11L8 8z"/></svg><input type="range" id="son-vol" class="jauge" min="0" max="100" value="100" data-ta="volume"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8v4h3l4 3.5v-11L8 8z"/><path d="M14 7.5a3.5 3.5 0 0 1 0 5M16 5a7 7 0 0 1 0 10" fill="none"/></svg></p><p class="l-l">${MUSIQUE.titres.map((t,i)=>`<button data-piste="${i}">${esc(t[0])}</button>`).join("")}</p></section></div></div>`;
+  $("formules").innerHTML=PRESTATIONS.filter(p=>p.id!=="master").map(p=>`<button data-presta="${p.id}" data-f="${p.id}"><span></span><b></b></button>`).join("");
   $("adresse").textContent=STUDIO.adresse;
   $("tel").hidden=!STUDIO.telephone;$("tel").textContent=STUDIO.telephone;$("tel").href="tel:"+STUDIO.telephone.replace(/\s/g,"");
   $("mail").textContent=STUDIO.email;$("mail").href="mailto:"+STUDIO.email;
@@ -776,17 +883,29 @@ hot?.snapshot?.(()=>({e,f:Object.fromEntries(CHAMPS.map(i=>[i,$("f-"+i).value]))
 hot?.ready?hot.ready(demarrer):demarrer(hot?.data);
 }
 </script>
-<!-- ============ La croix en haut à droite : une bombe rase la ville, seul ASH reste allumé. Un second clic reconstruit tout. ============ -->
+<!-- ============ Le bouton nuke, à droite : une bombe rase la ville, seul ASH reste allumé. Un second clic reconstruit tout. ============ -->
 <style>
-.croix{flex:none;width:36px;color:#fff;opacity:.5;transition:opacity .25s,transform .4s cubic-bezier(.2,.8,.2,1)}
-.croix svg{display:block;width:14px;height:14px;margin:auto;stroke:currentColor;stroke-width:1.6;fill:none}
-.croix:hover,.croix:focus-visible{opacity:1;transform:rotate(90deg)}
+/* un gros bouton rouge braise, sous la musique, tant qu'on n'est pas encore dans le studio */
+.croix{position:fixed;top:calc(env(safe-area-inset-top) + 144px);right:16px;z-index:25;display:flex;align-items:center;gap:12px;padding:0;border:0;background:none;color:#fff;cursor:pointer;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
+.croix.la{opacity:1;visibility:visible}
+.croix span{font-size:14px;font-weight:600;text-shadow:0 0 8px #000,0 0 2px #000}
+.croix i{position:relative;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#c8321c;box-shadow:0 0 0 3px #040c0c,0 0 0 5px #e8674a;animation:braise 1.7s ease-in-out infinite;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.croix i::after{content:"";position:absolute;inset:-5px;border:2px solid #ff8a5c;border-radius:50%;opacity:0;animation:onde-croix 1.7s cubic-bezier(.2,.6,.3,1) infinite}
+.croix svg{display:block;width:28px;height:28px;fill:currentColor}
+.croix:hover i,.croix:focus-visible i{transform:rotate(120deg) scale(1.1)}
+.croix:active i{transform:rotate(120deg) scale(.94)}
+@keyframes braise{0%,100%{background:#a92614;box-shadow:0 0 0 3px #040c0c,0 0 0 5px #b84a32,0 0 8px #ff5a3040}40%{background:#e04324;box-shadow:0 0 0 3px #040c0c,0 0 0 5px #ff8a5c,0 0 30px #ff5a30b3}}
+@keyframes onde-croix{0%{opacity:.9;transform:none}75%,100%{opacity:0;transform:scale(1.55)}}
+@media(max-width:700px){.croix{right:12px;gap:10px}.croix i{width:44px;height:44px}.croix span{font-size:13px}}
+.bombe .croix,.aspire .croix{opacity:0;visibility:hidden}
+@media(prefers-reduced-motion:reduce){.croix i,.croix i::after{animation:none}}
 html:not(.d3) .croix{display:none}              /* sans la ville en 3D, rien à détruire */
 #voile{position:fixed;inset:0;z-index:40;background:#020306;opacity:0;pointer-events:none;transition:opacity .4s}
 .bombe #voile.la{opacity:1}
 .bombe .nav{opacity:0;visibility:hidden}
 </style>
 <div id="voile" aria-hidden="true"></div>
+<button class="croix" id="croix"><span id="croix-t"></span><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.2"/><path d="M13.80 15.12A3.6 3.6 0 0 1 10.20 15.12L6.75 21.09A10.5 10.5 0 0 0 17.25 21.09ZM8.40 12.00A3.6 3.6 0 0 1 10.20 8.88L6.75 2.91A10.5 10.5 0 0 0 1.50 12.00ZM13.80 8.88A3.6 3.6 0 0 1 15.60 12.00L22.50 12.00A10.5 10.5 0 0 0 17.25 2.91Z"/></svg></i></button>
 <script>
 {
   const croix=document.getElementById("croix"),voile=document.getElementById("voile"),zone=document.getElementById("histoire"),R=document.documentElement;
@@ -794,15 +913,17 @@ html:not(.d3) .croix{display:none}              /* sans la ville en 3D, rien à 
   const bloquer=ev=>{if(ev.type!=="keydown"||[" ","ArrowDown","ArrowUp","PageDown","PageUp","Home","End","Tab","Enter"].includes(ev.key))ev.preventDefault()};
   const EV=["wheel","touchmove","keydown"],pause=ms=>new Promise(r=>setTimeout(r,ms));
   let actif=false,detruite=false;
-  const nommer=()=>croix.setAttribute("aria-label",dit(detruite?"reconstruire":"bombe"));nommer();addEventListener("langue",nommer);
+  const nommer=()=>{const t=dit(detruite?"reconstruireCourt":"paToucher");document.getElementById("croix-t").textContent=t;croix.setAttribute("aria-label",t+", "+dit(detruite?"reconstruire":"bombe"))};nommer();
+  const montrer=()=>croix.classList.toggle("la",scrollY<defileVers(.56)*(zone.offsetHeight-ecran()));montrer();addEventListener("scroll",montrer,{passive:true});addEventListener("resize",montrer);
+  addEventListener("langue",nommer);
   croix.addEventListener("click",async()=>{
     if(actif)return;actif=true;R.classList.add("bombe");voile.classList.add("la");EV.forEach(x=>addEventListener(x,bloquer,{passive:false}));
     await pause(450);
-    scrollTo({top:VUE*(zone.offsetHeight-innerHeight),behavior:"instant"});dispatchEvent(new Event("recaler"));
+    scrollTo({top:defileVers(VUE)*(zone.offsetHeight-ecran()),behavior:"instant"});dispatchEvent(new Event("recaler"));
     await pause(150);voile.classList.remove("la");
     const fini=new Promise(r=>addEventListener("nuke-fin",r,{once:true}));
     dispatchEvent(new Event(detruite?"renaissance":"nuke"));
-    await Promise.race([fini,pause(20000)]);              // au pire, la page se débloque toute seule
+    await Promise.race([fini,pause(26000)]);              // au pire, la page se débloque toute seule
     detruite=!detruite;nommer();
     EV.forEach(x=>removeEventListener(x,bloquer));R.classList.remove("bombe");actif=false;
   });
@@ -814,7 +935,7 @@ html:not(.d3) .croix{display:none}              /* sans la ville en 3D, rien à 
 .langue>button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:48px;color:#fff;font-size:13px;font-weight:500}
 .langue>button svg{width:9px;height:9px;fill:none;stroke:currentColor;stroke-width:1.8;transition:transform .25s}
 .langue>button[aria-expanded=true] svg{transform:rotate(180deg)}
-.langue ul{position:absolute;top:46px;right:0;margin:0;padding:4px;list-style:none;background:#060d0c;border:1px solid var(--line)}
+.langue ul{position:absolute;top:46px;right:0;margin:0;padding:4px;list-style:none;background:#040c0c;border:1px solid var(--line)}
 .nav .langue li button{display:block;width:100%;min-width:132px;padding:0 14px;color:var(--ink);text-align:left}
 .nav .langue li button:hover{background:var(--line)}
 .nav .langue li button[aria-current=true]{background:#fff;color:#0d0b11;font-weight:700}
@@ -837,56 +958,186 @@ html:not(.d3) .croix{display:none}              /* sans la ville en 3D, rien à 
 <!-- ============ Le taux horaire, discret et toujours visible ============ -->
 <style>
 html,body{overflow-x:clip}      /* les éléments qui arrivent en glissant n'élargissent plus la page sur mobile */
-.taux{position:fixed;top:calc(env(safe-area-inset-top) + 62px);left:clamp(14px,5vw,64px);z-index:19;padding:6px 11px;border-radius:99px;background:#060d0c;color:var(--ink);font-size:13px;line-height:1.35}
+.taux{position:fixed;top:calc(env(safe-area-inset-top) + 62px);left:clamp(14px,5vw,64px);z-index:19;padding:6px 11px;border-radius:99px;background:#040c0c;color:var(--ink);font-size:13px;line-height:1.35}
 .taux[hidden]{display:none}.taux b{font-weight:600}.taux span{color:var(--soft)}
+@media(max-width:700px){.a0 div{bottom:max(10vh,84px)}}
 @media(max-width:700px){.taux span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+</style>
+<style>
+/* ---- version 2 : une seule couleur pour réserver ---- */
+:root{--cta:#36ceb9;--cta-t:#00201c}
+.cta,.reserve,.pas .btn,.go:not(:disabled),#barre-b{background:var(--cta)!important;color:var(--cta-t)!important;border-color:var(--cta)!important}
+.reserve{background:none!important}.reserve::before{background:var(--cta)}.reserve:hover::before{background:#84e0d1}
+.cta:hover,.pas .btn:hover,.go:not(:disabled):hover,#barre-b:hover{background:#84e0d1!important}
+.cta{min-height:52px;font-size:17px}.duo .btn{min-height:52px}
+.duo{align-items:stretch}
+.duo .btn{min-height:64px;padding:0 26px;font-size:17px}
+/* le prochain créneau : une phrase, toujours cliquable */
+.creneau{min-height:44px;padding:4px 10px;border:0;background:none;color:#eefaf6;font-size:15px;font-weight:400;line-height:1.45;text-align:center;text-shadow:0 0 8px #040c0ccc,0 0 3px #040c0ccc;transition:color .25s}
+.creneau[hidden]{display:none}.creneau b{display:block;font-weight:500;font-size:17px}.creneau:hover,.creneau:focus-visible{color:#fff}
+/* « Réserver » respire : un halo qui part du bouton, puis une pause */
+.appel{position:relative;box-shadow:0 0 22px #60d0b973}
+.appel::after{content:"";position:absolute;inset:-1px;border:2px solid var(--cta);pointer-events:none;opacity:0;animation:onde-appel 1.9s cubic-bezier(.2,.6,.3,1) infinite}
+.appel{animation:appel 1.9s ease-in-out infinite}
+@keyframes appel{0%,100%{box-shadow:0 0 16px #60d0b959;filter:brightness(1)}35%{box-shadow:0 0 42px #60d0b9d9;filter:brightness(1.16)}}
+@keyframes onde-appel{0%{opacity:.9;transform:none}70%,100%{opacity:0;transform:scale(1.13,1.5)}}
+.appel:hover,.appel:focus-visible,.appel:hover::after{animation:none}
+.calme .appel,.calme .appel::after{animation:none}
+@media(prefers-reduced-motion:reduce){.appel,.appel::after{animation:none}}
+#rapides{margin-bottom:26px}#rapides h3{margin:0 0 10px;font:500 17px/1.3 "Albert Sans",sans-serif}
+#rapides-l{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#rapides button{min-height:52px;padding:6px 8px;border:1px solid var(--cta);background:none;color:#fff;font-size:15px;font-weight:600;line-height:1.25}
+#rapides button:hover{background:#00352f}#rapides [aria-pressed=true]{background:#fff;color:#00201c;border-color:#fff}
+#barre.suite{display:block}
+@media(min-width:701px){#barre-b{display:block;max-width:460px;margin:0 auto}#barre{pointer-events:none}#barre.la button{pointer-events:auto}}
+#cta3d:hover{box-shadow:0 0 0 2px var(--cta),0 0 34px #009b86}
+.d3 main{background:linear-gradient(#040c0c00,#040c0ce0 22vh)}
+#barre{position:fixed;inset:auto 0 0;z-index:25;padding:10px 14px calc(12px + env(safe-area-inset-bottom) + var(--badge,0px));background:linear-gradient(#040c0c00,#040c0c 38%);transform:translateY(110%);transition:transform .35s cubic-bezier(.2,.8,.2,1);display:none}
+#barre.la{transform:none}
+#barre-b{width:100%;min-height:52px;border:0;font-weight:700;font-size:16px}
+#passer{position:fixed;right:18px;bottom:calc(18px + var(--badge,0px));z-index:24;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:0;border-radius:99px;background:#040c0cb3;color:#fff;font-size:14px;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
+#passer.la{opacity:1;visibility:visible}#passer:hover{background:#040c0c}
+#passer svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:1.8}
+.aspire #passer,.aspire #barre,.bombe #passer,.bombe #barre,.calme #passer{opacity:0;visibility:hidden}
+#formules{position:absolute;inset:auto 16px max(5vh,28px);display:flex;justify-content:center;gap:10px;visibility:hidden}
+#formules button{display:grid;gap:2px;padding:10px 18px;min-height:60px;border:1px solid #ffffff40;background:#0b0810d9;color:#fff;text-align:left;font-size:14px}
+#formules b{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+#formules button:hover{border-color:var(--cta)}#formules button:hover b{color:var(--cta)}
+.plus summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;color:var(--soft);font-size:15px;list-style:none}.plus summary::-webkit-details-marker{display:none}.plus summary::before{content:"+";font-size:20px;color:var(--arc)}.plus[open] summary::before{content:"–"}
+.plus textarea{width:100%;height:76px;padding:10px 0;border:0;border-bottom:1px solid var(--arc);background:none;resize:vertical}
+.lien{margin-top:10px;padding:0;min-height:44px;border:0;background:none;color:var(--soft);text-decoration:underline;text-underline-offset:4px}
+#apres h3{margin:26px 0 8px;font:500 17px/1.3 "Albert Sans",sans-serif}#apres ol{margin:0;padding-left:20px;color:var(--soft)}#apres li{margin:6px 0}
+@media(max-width:700px){
+  #barre{display:block}#passer{display:none}.barre-la .taux,.au-form .taux{opacity:0;visibility:hidden}.taux{transition:opacity .3s,visibility .3s}
+  .a0 div{justify-items:stretch}.duo{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;width:100%;max-width:400px;margin:0 auto}.duo .btn{padding:0 14px;min-height:54px}#entrer{min-height:48px;font-size:16px}
+  #formules{display:grid;grid-template-columns:1fr 1fr;bottom:calc(96px + var(--badge,0px));gap:8px}#formules button{padding:8px 12px;font-size:13px}#formules b{font-size:18px}
+  .d3 .pas .w{bottom:calc(96px + var(--badge,0px))}
+}
 </style>
 <div class="taux" id="taux" hidden></div>
 <script>if(STUDIO.tauxHoraire){const t=document.getElementById("taux");f=()=>{t.innerHTML=`<b>${euros(STUDIO.tauxHoraire)}/h</b><span> ${dit("taux")}</span>`};f();addEventListener("langue",f);t.hidden=false}</script>
-<!-- ============ Le vinyle ============ -->
+<!-- chez Netlify, version gratuite : un badge occupe le bas de l'écran. On remonte ce qu'il couvrirait -->
+<style>.badge{--badge:50px}.badge footer{padding-bottom:calc(var(--badge) + 36px)!important}
+@media(max-width:700px) and (max-height:740px){.pas .lecteur .poch{width:40px;height:40px}.pas .lecteur .l-m{margin-bottom:6px}.lecteur .l-o{margin-top:4px}.lecteur .l-b button{height:44px}.pas:has(.lecteur) p[data-t=ecouteT]{display:none}}</style>
+<script>if(location.hostname.endsWith(".netlify.app"))document.documentElement.classList.add("badge")</script>
+<!-- ============ Le lecteur : le medley maison, 15 s par son, dans l'ordre ============ -->
 <style>
-.son{position:fixed;top:calc(env(safe-area-inset-top) + 54px);right:6px;z-index:19;display:flex;align-items:center;color:#fff;font-size:13px;line-height:1.25;text-align:right;text-shadow:0 0 8px #000,0 0 2px #000}
-.son[hidden]{display:none}
-.son a{color:inherit;text-decoration:none;max-width:min(60vw,260px)}.son a:hover b{text-decoration:underline}
-.son b{display:block;font-weight:600}.son small{display:block;font-size:12px;opacity:.8}
-.son button{width:44px;height:44px;padding:0;border:0;background:none;color:#fff;cursor:pointer}
-.son svg{display:block;width:18px;height:18px;margin:auto;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 3px #000)}
-.son .on,.son.joue .off{display:none}.son.joue .on{display:block}
-.son.discret a{display:none}.son.discret button{background:#060d0ccc;border-radius:50%}
+.son{position:fixed;top:calc(env(safe-area-inset-top) + 62px);right:16px;z-index:26;display:flex;align-items:center;gap:10px;max-width:min(248px,calc(100vw - 112px));padding:7px 14px 7px 7px;border:0;border-radius:14px;background:#fffffff2;color:#0b1513;text-align:left;cursor:pointer;transition:transform .15s,opacity .3s}
+.son[hidden]{display:none}.son:hover{transform:scale(1.03)}.son:active{transform:scale(.97)}.son:focus-visible{outline:3px solid var(--cta);outline-offset:3px}
+.poch{display:block;flex:none;background:#02302a}.son .poch{width:40px;height:40px;border-radius:7px}
+.son-t{min-width:0;font-size:12.5px;line-height:1.3}.son-t b,.son-t span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.son-t b{font-size:14px;font-weight:700}.son-t span{color:#43524f}
+/* les petites barres des partages : elles bougent quand le son joue */
+.ondes{display:flex;align-items:center;gap:2.5px;flex:none;height:18px;margin-left:4px}.ondes i{width:3px;height:100%;border-radius:2px;background:#0a8574;transform:scaleY(.22);transition:transform .3s}
+.joue .ondes i{animation:ondes .9s ease-in-out infinite alternate}.joue .ondes i:nth-child(2){animation-duration:.62s}.joue .ondes i:nth-child(3){animation-duration:.78s}.joue .ondes i:nth-child(4){animation-duration:.54s}
+@keyframes ondes{from{transform:scaleY(.22)}to{transform:scaleY(1)}}
+.son.discret{padding:12px;border-radius:99px}.son.discret .poch,.son.discret .son-t{display:none}.son.discret .ondes{margin:0;width:20px}
 .bombe .son{opacity:0;visibility:hidden}
+/* la fenêtre à côté du disque, façon Apple Music */
+.lecteur{width:290px;padding:18px 20px 18px;border-radius:18px;background:#0d1514f2;color:#fff}
+.lecteur p{margin:0}.pas .lecteur p{max-width:none;font-size:14px;line-height:1.3;color:#fff}
+.pas .lecteur .l-m{margin-bottom:12px;font-size:13px;font-weight:600;color:#ffffffb3}
+.pas .lecteur .l-h{display:flex;align-items:center;justify-content:flex-start;gap:14px}.lecteur .poch{width:56px;height:56px;border-radius:9px}
+.lecteur .l-t{min-width:0}.lecteur .l-t b{display:block;font-size:18px;font-weight:700;line-height:1.25}.lecteur .l-t span{font-size:15px;color:var(--cta)}
+.jauge{-webkit-appearance:none;appearance:none;display:block;width:100%;height:24px;margin:0;border-radius:4px;background:linear-gradient(90deg,#fff var(--v,0%),#ffffff40 var(--v,0%)) center/100% 5px no-repeat;cursor:pointer;touch-action:pan-y}
+.jauge::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:#fff}.jauge::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:#fff}
+.jauge:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.lecteur .l-o{display:grid;grid-template-columns:1fr auto;margin-top:12px}.lecteur .l-o input{grid-column:1/-1}.lecteur .l-o span{font-size:12px;color:#ffffffb3;font-variant-numeric:tabular-nums}
+.lecteur .l-b{display:flex;align-items:center;justify-content:center;gap:20px;margin:2px 0 4px}
+.lecteur .l-b button{display:grid;place-items:center;width:52px;height:52px;padding:0;border:0;border-radius:50%;background:none;color:#fff;cursor:pointer;transition:background .15s,transform .15s}
+.lecteur .l-b button:hover{background:#ffffff1a}.lecteur .l-b button:active{transform:scale(.88)}
+.lecteur svg{display:block;width:26px;height:26px;fill:currentColor;stroke:currentColor;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round}.lecteur .jeu svg{width:38px;height:38px}
+.jeu .on,.joue .jeu .off{display:none}.joue .jeu .on{display:block}
+.lecteur .l-v{display:flex;align-items:center;gap:10px;margin-bottom:12px}.lecteur .l-v svg{width:17px;height:17px;flex:none;opacity:.75}
+.lecteur .l-l{display:flex;flex-wrap:wrap;gap:6px}
+.lecteur .l-l button{min-height:32px;padding:0 10px;border:1px solid #ffffff3d;border-radius:8px;background:none;color:#fff;font-size:13px;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.lecteur .l-l button:hover{border-color:var(--cta);color:var(--cta)}.lecteur .l-l [aria-pressed=true]{border-color:var(--cta);background:var(--cta);color:var(--cta-t);font-weight:600}
+#dir3d{position:fixed;left:0;top:0;z-index:5;border-radius:50%}#dir3d[hidden]{display:none}#dir3d:hover{box-shadow:0 0 0 2px #36ceb999}#dir3d:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#disque3d{position:fixed;left:0;top:0;z-index:5;padding:0;border:0;border-radius:50%;background:none;cursor:grab;touch-action:pan-y;-webkit-tap-highlight-color:transparent}#disque3d[hidden]{display:none}
+#disque3d:hover{box-shadow:0 0 0 2px #36ceb999}#disque3d:active{cursor:grabbing}#disque3d:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media(max-width:700px){
+  .son{right:10px}
+  .croix{top:calc(env(safe-area-inset-top) + 136px)}
+  .lecteur{width:100%;max-width:320px;padding:14px 16px}.lecteur .l-l button{min-height:36px}.lecteur .l-v{display:none}.lecteur .l-b{margin-bottom:10px}
+}
+@media(prefers-reduced-motion:reduce){.joue .ondes i{animation:none;transform:scaleY(.7)}}
 </style>
-<div class="son" id="son" hidden><a id="son-lien" target="_blank" rel="noopener"><b id="son-titre"></b><small data-t="appleMusic"></small></a>
-<button id="son-b" aria-label="Play the music"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8v4h3l4 3.5v-11L6 8z"/><path class="on" d="M13 7.5a3.5 3.5 0 0 1 0 5M15.3 5a7 7 0 0 1 0 10"/><path class="off" d="M13.5 8l4 4M17.5 8l-4 4"/></svg></button></div>
+<button class="son" id="son" data-son="0" hidden><canvas class="poch" width="112" height="112" aria-hidden="true"></canvas><span class="son-t"><b class="n-t"></b><span class="n-a"></span></span><span class="ondes" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
 <script>
 {
-  const M=MUSIQUE,AC=window.AudioContext||window.webkitAudioContext,$=i=>document.getElementById(i),boite=$("son"),bouton=$("son-b"),FONDU=1.2;
-  if(M.active&&AC&&M.titres.length){
-    const ctx=new AC(),sortie=ctx.createGain();sortie.gain.value=M.volume;sortie.connect(ctx.destination);
-    let coupe=false;try{coupe=localStorage.getItem("ash-son")==="non"}catch{}
-    let file=[],dernier=-1,suivant=null,fin=0,occupe=false,rates=0;
-    const tirer=()=>{if(!file.length){file=M.titres.map((_,i)=>i);for(let i=file.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[file[i],file[j]]=[file[j],file[i]]}
-      if(file.length>1&&file[0]===dernier)file.push(file.shift())}return dernier=file.shift()};
-    const charger=async()=>{while(rates<M.titres.length){const t=M.titres[tirer()];
-      try{const r=await fetch(M.base+t[2]);if(!r.ok)throw 0;const son=await ctx.decodeAudioData(await r.arrayBuffer());rates=0;return{t,son}}catch{rates++}}return null};
-    const affiche=()=>{const j=!coupe&&ctx.state==="running"&&fin>0;boite.classList.toggle("joue",j);bouton.setAttribute("aria-label",dit(j?"couper":"jouer"))};
-    // le titre suivant entre pendant que le précédent s'efface
-    const enchainer=async()=>{if(occupe)return;occupe=true;const p=await(suivant??=charger());suivant=null;
-      if(!p){boite.hidden=true;clearInterval(horloge);return}
-      const g=ctx.createGain(),s=ctx.createBufferSource(),a=ctx.currentTime+.03,d=Math.min(M.duree+FONDU,p.son.duration),dep=Math.max(0,(p.son.duration-d)/2);
-      s.buffer=p.son;s.connect(g).connect(sortie);g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(1,a+(fin?FONDU:.25));g.gain.setValueAtTime(1,a+d-FONDU);g.gain.linearRampToValueAtTime(0,a+d);
-      s.start(a,dep,d);fin=a+d-FONDU;$("son-titre").textContent=p.t[0];$("son-lien").href=M.album+"?i="+p.t[1];occupe=false;affiche();suivant=charger()};
-    const horloge=setInterval(()=>{if(!coupe&&!occupe&&ctx.state==="running"&&ctx.currentTime>=fin)enchainer()},120);
-    const regler=()=>{if(coupe||document.hidden)ctx.suspend();else ctx.resume().then(affiche,()=>{});affiche()};
-    // les navigateurs n'autorisent le son qu'après un premier geste : on essaie tout de suite, sinon au premier clic
-    const G=["pointerup","touchend","keydown","click"],premier=ev=>{if(ev.target.closest?.("#son-b"))return;if(!coupe)regler();if(navigator.userActivation?.isActive!==false)G.forEach(x=>removeEventListener(x,premier,true))};
-    G.forEach(x=>addEventListener(x,premier,true));
-    bouton.addEventListener("click",()=>{const joue=!coupe&&ctx.state==="running";coupe=joue;try{localStorage.setItem("ash-son",coupe?"non":"oui")}catch{}regler()});
-    document.addEventListener("visibilitychange",regler);ctx.onstatechange=affiche;addEventListener("langue",affiche);
-    const baisse=(v,t)=>{const c=ctx.currentTime;sortie.gain.cancelScheduledValues(c);sortie.gain.setTargetAtTime(v,c,t)};
-    addEventListener("nuke",()=>baisse(M.volume*.2,.4));addEventListener("nuke-fin",()=>baisse(M.volume,1.2));
-    document.querySelector(".son small").textContent=dit("appleMusic");
-    new IntersectionObserver(([x])=>boite.classList.toggle("discret",!x.isIntersecting),{rootMargin:"-120px 0px 0px"}).observe($("histoire"));      // pendant la réservation, juste l'icône
-    $("son-lien").href=M.album;boite.hidden=false;if(!coupe)suivant=charger();regler();
+  const M=MUSIQUE,AC=window.AudioContext||window.webkitAudioContext,$=i=>document.getElementById(i),N=M.titres.length,FONDU=1.2,TOUR=3.5,boite=$("son"),fen=document.querySelector(".lecteur");
+  if(!(M.active&&AC&&N))fen?.remove();
+  else{
+    const lu=k=>{try{return localStorage.getItem(k)}catch{return null}},garde=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+    try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch{}      // iPhone : la musique passe même en mode silencieux
+    const ctx=new AC(),sortie=ctx.createGain();sortie.connect(ctx.destination);
+    let vol=lu("ash-volume")===null?1:Math.min(1,Math.max(0,+lu("ash-volume")||0));
+    const regleVol=(t=.03)=>{const c=ctx.currentTime;sortie.gain.cancelScheduledValues(c);sortie.gain.setTargetAtTime(M.volume*vol*vol,c,t)};sortie.gain.value=M.volume*vol*vol;
+    // veut : la personne veut du son. Le navigateur, lui, peut encore le bloquer (voir plus bas)
+    let veut=true,bloque=false,i=0,src=null,g=null,t0=0,pret=false,tour=0,rates=0,tient=false,posT=0,sale=true;
+    const T=[],tampon=k=>T[k]??=fetch(M.base+M.titres[k][1]).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>ctx.decodeAudioData(b)).then(b=>{return b},()=>{T[k]=null;return null});
+    const joue=()=>veut&&ctx.state==="running",pos=()=>tient?posT:pret?Math.min(M.duree,Math.max(0,ctx.currentTime-t0)):0;
+    const affiche=()=>{const j=joue(),t=M.titres[i];sale=true;
+      for(const b of[boite,fen])b?.classList.toggle("joue",j);
+      document.querySelectorAll(".n-t").forEach(x=>x.textContent=t[0]);document.querySelectorAll(".n-a").forEach(x=>x.textContent=t[2]||"");if(bloque&&veut&&!j)boite.querySelector(".n-a").textContent=dit("touche");
+      document.querySelectorAll("[data-son='0']").forEach(x=>x.setAttribute("aria-label",dit(j?"couper":"jouer")+(x===boite?" : "+t[0]+(t[2]?", "+t[2]:""):"")));
+      document.querySelectorAll("[data-piste]").forEach(x=>x.setAttribute("aria-pressed",+x.dataset.piste===i))};
+    // lance le son n à la seconde p ; en fondu quand il suit le précédent, net quand on l'a demandé
+    const lancer=async(n,p=0,fondu=false)=>{i=(n%N+N)%N;const id=++tour;pret=false;affiche();
+      const b=await tampon(i);if(id!==tour)return;
+      if(!b){if(++rates<N)return lancer(i+1);boite.hidden=true;fen?.remove();$("disque3d").hidden=true;window.platine=null;return}
+      rates=0;const c=ctx.currentTime+.02,dep=Math.max(0,(b.duration-M.duree-FONDU)/2);
+      if(src){g.gain.cancelScheduledValues(c);g.gain.setTargetAtTime(0,c,fondu?.4:.04);src.stop(c+(fondu?1.8:.3))}
+      src=ctx.createBufferSource();g=ctx.createGain();src.buffer=b;src.connect(g).connect(sortie);g.gain.setValueAtTime(0,c);g.gain.linearRampToValueAtTime(1,c+(fondu?FONDU:.06));
+      src.start(c,dep+p);t0=c-p;pret=true;sale=true;tampon((i+1)%N)};
+    const jouer=()=>{veut=true;ctx.resume().then(affiche,()=>{});affiche()},pause=()=>{veut=false;ctx.suspend().then(affiche,()=>{});affiche()};
+    setInterval(()=>{if(joue()&&pret&&!tient&&pos()>=M.duree)lancer(i+1,0,true)},100);
+    // après la bombe, Lucas ne se calme que si on met Barcelona Lova ; pause ou autre son choisi : il repanique
+    const LOVA=M.titres.findIndex(x=>x[0]==="Barcelona Lova");let rasee=false;window.lova={calme:false,pos};const choisi=()=>{window.lova.calme=rasee&&veut&&i===LOVA};
+    addEventListener("nuke",()=>{rasee=true;window.lova.calme=false});addEventListener("renaissance",()=>{rasee=false;window.lova.calme=false});
+    // boutons, liste, barres
+    document.addEventListener("click",ev=>{const l=ev.target.closest("[data-piste]"),b=ev.target.closest("[data-son]");
+      if(l){const k=+l.dataset.piste;if(k===i&&joue()&&!(rasee&&k===LOVA&&!window.lova.calme))pause();else{if(k!==i||joue())lancer(k);jouer()}choisi()}
+      else if(b){const k=+b.dataset.son;if(!k)joue()?pause():jouer();else{lancer(k<0&&pos()>3?i:i+k);jouer()}choisi()}});
+    const barres=[...document.querySelectorAll(".n-p")];
+    barres.forEach(x=>{x.addEventListener("input",()=>{tient=true;posT=x.value/1000*M.duree;sale=true});x.addEventListener("change",()=>{tient=false;lancer(i,Math.min(posT,M.duree-.1));jouer()})});
+    const bv=$("son-vol"),niveau=()=>{bv.value=vol*100;bv.style.setProperty("--v",vol*100+"%")};niveau();
+    bv.addEventListener("input",()=>{vol=bv.value/100;garde("ash-volume",vol);niveau();regleVol()});
+    // la barre de lecture et ses temps
+    const min=s=>"0:"+String(Math.max(0,Math.floor(s))).padStart(2,"0"),tD=document.querySelector(".l-d"),tF=document.querySelector(".l-f");
+    const dessiner=()=>{requestAnimationFrame(dessiner);if(!sale&&!joue()&&!tient)return;sale=false;const s=pos(),f=s/M.duree;
+      barres.forEach(x=>{x.value=f*1000;x.style.setProperty("--v",f*100+"%")});const a=min(s),b="-"+min(M.duree-Math.floor(s));if(tD&&tD.textContent!==a){tD.textContent=a;tF.textContent=b}};
+    // le disque : il tourne quand le son joue, on le lance d'un clic, on le tire pour scratcher
+    let ang=0,vit=0,der=null,main=null,pousse=0;const dq=$("disque3d");
+    window.platine={tour(t){const dt=Math.min(.06,der===null?0:t-der);der=t;
+      if(main){ang+=pousse;const v=dt?Math.abs(pousse)/dt/TOUR:0;pousse=0;if(src&&main.bouge)src.playbackRate.setTargetAtTime(Math.min(3,v),ctx.currentTime,.03);vit=0}
+      else{vit+=((joue()?TOUR:0)-vit)*(1-Math.exp(-dt/.25));ang+=vit*dt}return ang}};
+    const angle=ev=>{const r=dq.getBoundingClientRect();return Math.atan2((ev.clientY-r.top)/r.height-.5,(ev.clientX-r.left)/r.width-.5)};
+    dq.addEventListener("pointerdown",ev=>{if(ev.button)return;main={a:angle(ev),x:ev.clientX,y:ev.clientY,bouge:false};pousse=0;try{dq.setPointerCapture(ev.pointerId)}catch{}});
+    dq.addEventListener("pointermove",ev=>{if(!main)return;if(!main.bouge){if(Math.hypot(ev.clientX-main.x,ev.clientY-main.y)<6)return;main.bouge=true;main.a=angle(ev);posT=pos();tient=true;return}
+      const a=angle(ev);let d=a-main.a;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;main.a=a;pousse+=d;posT=Math.min(M.duree-.1,Math.max(0,posT+d/TOUR));sale=true});
+    let glisse=false;const lache=()=>{if(!main)return;glisse=main.bouge;main=null;if(glisse){tient=false;lancer(i,posT)}};dq.addEventListener("pointerup",lache);dq.addEventListener("pointercancel",lache);
+    dq.addEventListener("click",()=>{if(glisse){glisse=false;return}joue()?pause():jouer();choisi()});
+    // la pochette : le logo du crew en turquoise
+    if(IMAGES.tag){const im=new Image();im.onload=()=>document.querySelectorAll(".poch").forEach(k=>{const c=k.getContext("2d"),h=90,w=h*im.width/im.height,d=()=>c.drawImage(im,56-w/2,11,w,h);d();c.globalCompositeOperation="color";c.fillStyle="#36ceb9";c.fillRect(0,0,112,112);c.globalCompositeOperation="destination-in";d()});im.src=IMAGES.tag}
+    // le son part tout seul si le navigateur l'accepte ; sinon au tout premier geste, où qu'il soit
+    const regler=()=>{if(!veut||document.hidden)ctx.suspend();else ctx.resume().then(affiche,()=>{});affiche()};
+    // on réessaie à chaque geste, jusqu'à ce que le son parte pour de bon
+    const G=["pointerdown","mousedown","pointerup","touchend","keydown","click"],premier=ev=>{if(veut&&!ev.target.closest?.(".son,.lecteur,#disque3d"))ctx.resume().then(affiche,()=>{})};
+    G.forEach(x=>addEventListener(x,premier,true));const change=()=>{if(ctx.state==="running"){bloque=false;G.forEach(x=>removeEventListener(x,premier,true))}affiche()};
+    setTimeout(()=>{if(ctx.state!=="running"){bloque=true;affiche()}},700);
+    document.addEventListener("visibilitychange",regler);ctx.onstatechange=change;addEventListener("langue",affiche);
+    const bruitBombe=()=>{if(!joue())return;const c=ctx.currentTime,B=c+(window.CHUTE_BOMBE||9),O=B+2.4,m=ctx.createGain(),lim=ctx.createDynamicsCompressor();m.gain.value=.9*vol*vol;m.connect(lim).connect(ctx.destination);
+      const n=ctx.sampleRate*4,buf=ctx.createBuffer(1,n,ctx.sampleRate),d=buf.getChannelData(0);let x=0;for(let k=0;k<n;k++){x=(x+.02*(Math.random()*2-1))/1.02;d[k]=x*3.5}
+      const env=(pts,dest=m)=>{const g=ctx.createGain();g.gain.setValueAtTime(0,c);pts.forEach(([t,v])=>g.gain.linearRampToValueAtTime(v,t));g.connect(dest);return g};
+      const souffle=(f0,f1,a,b,pts)=>{const s=ctx.createBufferSource(),f=ctx.createBiquadFilter();s.buffer=buf;s.loop=true;f.type="lowpass";f.frequency.setValueAtTime(f0,a);f.frequency.exponentialRampToValueAtTime(f1,b);s.connect(f).connect(env(pts));s.start(a);s.stop(b)};
+      const ton=(type,f0,f1,a,b,pts)=>{const s=ctx.createOscillator();s.type=type;s.frequency.setValueAtTime(f0,a);s.frequency.exponentialRampToValueAtTime(f1,b);s.connect(env(pts));s.start(a);s.stop(b)};
+      ton("sine",70,28,B,B+1.6,[[B,0],[B+.03,.5],[B+1.6,0]]);                                                                   // l'éclair : un coup sourd
+      ton("sine",95,22,O-.05,O+3.5,[[O-.05,0],[O,1],[O+.5,.7],[O+3.5,0]]);souffle(3200,60,O-.05,O+8,[[O-.05,0],[O,1.5],[O+.7,.9],[O+3,.45],[O+8,0]]);
+      setTimeout(()=>m.disconnect(),24000)};
+    addEventListener("nuke",bruitBombe);      // la musique continue au même volume, le bruit de la bombe se pose par-dessus
+    new IntersectionObserver(([x])=>boite.classList.toggle("discret",!x.isIntersecting),{rootMargin:"-120px 0px 0px"}).observe($("histoire"));      // pendant la réservation, juste le bouton
+    document.querySelectorAll(".son [data-ta],.lecteur [data-ta],#disque3d").forEach(x=>x.setAttribute("aria-label",dit(x.dataset.ta)));document.querySelectorAll(".lecteur [data-t]").forEach(x=>x.textContent=dit(x.dataset.t));
+    boite.hidden=false;lancer(0);regler();dessiner();
   }
 }
 </script>
